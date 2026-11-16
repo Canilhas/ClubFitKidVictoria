@@ -1926,6 +1926,36 @@ button.info-item:hover .info-ir { border-color: #14110A; background: #14110A; co
 .inc-n { min-width: 0; font-size: var(--fs-sm); font-weight: 700; line-height: 1.25; }
 .inc-n .marca { color: var(--gold); }
 
+/* equipación completa: la talla de cada prenda (en la ficha) */
+.partes-field .meta { margin-top: -2px; }
+.partes-sel { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.parte { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(112px, auto); align-items: center; gap: 10px; padding: 6px 6px 6px 6px; border: 1px solid rgba(227, 194, 90, .28); border-radius: var(--r-md); background: var(--fondo-negro); }
+.parte-n { min-width: 0; font-size: var(--fs-sm); font-weight: 700; line-height: 1.25; }
+.parte-n .marca { color: var(--gold); }
+.parte-t { min-height: 40px; padding-block: 6px; }
+/* las prendas de la equipación con su talla (carrito, pedido enviado y panel) */
+.ol-partes { display: flex; flex-wrap: wrap; gap: 4px 6px; margin-top: 6px; }
+.ol-parte { display: inline-flex; align-items: baseline; gap: 4px; padding: 2px 9px; border: 1px solid var(--line); border-radius: var(--pill); background: var(--surface-2); color: var(--muted); font-size: .75rem; font-weight: 600; line-height: 1.6; }
+.ol-parte b { color: var(--gold); font-weight: 800; }
+.order-lines li > span:first-child { min-width: 0; }
+.done .order-lines .ol-partes { justify-content: flex-start; }
+.sum-equip { display: block; margin-top: 2px; color: var(--muted); font-size: .75rem; font-weight: 600; }
+
+/* exportar pedidos: listado para el proveedor o por pedidos */
+.exp-listado { display: grid; gap: 10px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.exp-tipos { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; }
+.exp-tipo { position: relative; display: flex; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface-2); cursor: pointer; }
+.exp-tipo input { position: absolute; opacity: 0; pointer-events: none; }
+.exp-tipo-t { display: grid; gap: 4px; }
+.exp-tipo-t b { font-family: var(--display); font-size: 1.0625rem; }
+.exp-tipo-t small { color: var(--muted); font-size: var(--fs-sm); line-height: 1.4; }
+.exp-tipo:has(input:checked) { border-color: rgba(255, 238, 180, .55); background: var(--fondo-oro); color: #14110A; }
+.exp-tipo:has(input:checked) small { color: #3D3424; }
+.exp-tipo:has(input:focus-visible) { outline: 2px solid var(--gold); outline-offset: 2px; }
+#f-exportar[data-listado="proveedor"] .exp-op[data-que="cancelado"] { display: none; }
+.exp-solo-prov { display: none; }
+#f-exportar[data-listado="proveedor"] .exp-solo-prov { display: block; }
+
 /* ---------- panel · deportistas ---------- */
 .dep-toolbar { display: grid; gap: 10px; }
 .dep-seg { overflow-x: auto; scrollbar-width: none; max-width: 100%; }
@@ -2047,7 +2077,7 @@ const CONFIG = {
 /* ================================================================= */
 
 const BUILD = window.__CLUB_BUILD__ === 'artifact' ? 'artifact' : 'web';
-const VERSION_APP = '7ec22cde72e0';   // la pone build.py en cada versión
+const VERSION_APP = '07f2e580dc4e';   // la pone build.py en cada versión
 /* Lista real de deportistas: solo la recibe la vista previa privada al compilar (nunca la versión pública de GitHub) */
 const DEPORTISTAS_CLUB = null;
 const DEMO = !CONFIG.API_URL;
@@ -2114,14 +2144,14 @@ function textoReserva(r) {
 }
 function textoPedido(p) {
   const L = [`*Nuevo pedido de ropa* (${p.id})`, `Deportista: ${p.nombre}`, `Teléfono: ${p.telefono}`];
-  p.lineas.forEach(l => L.push(`• ${l.nombre}, ${tallaTxt(l.talla)} ×${l.cantidad}: ${euros(l.precio * l.cantidad)}`));
+  p.lineas.forEach(l => { L.push(`• ${l.nombre}, ${tallaLinea(l)} ×${l.cantidad}: ${euros(l.precio * l.cantidad)}`); partesLinea(l).forEach(x => L.push(`   – ${x}`)); });
   L.push(`Total: ${euros(p.total)}`);
   if (p.observaciones) L.push(`Observaciones: ${p.observaciones}`);
   return L.join('\n');
 }
 
 /* ---------- contenido de ejemplo (el mismo que crea la hoja) ---------- */
-const TALLAS_COMPETICION = ['110-122', '134-140', '146-152', '158-164', 'S', 'M'];
+const TALLAS_COMPETICION = ['110-122', '122-128', '134-140', '146-152', '158-164', 'S', 'M'];
 const TALLAS_HOMBRE = ['2', '4', '6', '8', '10', '12', '14', 'XS', 'S', 'M', 'L', 'XL', 'XXL'];
 const TALLAS_MUJER = ['2', '4', '6', '8', '10', '12', '14', 'XS', 'S', 'M', 'L'];
 const TALLAS_SUDADERA = ['4', '6', '8', '10', '12', 'XS', 'S', 'M', 'L', 'XL', 'XXL'];
@@ -2296,6 +2326,7 @@ const EJEMPLO = {
     { id: 'short', nombre: 'Short', categoria: 'Competición', tipo: 'otro', precio: 20, tallas: TALLAS_COMPETICION, descripcion: 'Cintura cruzada, con el logo dorado.', fotos: ['fotos/ropa/short.jpg'], activo: true },
     { id: 'top', nombre: 'Top', categoria: 'Competición', tipo: 'otro', precio: 25, tallas: TALLAS_COMPETICION, descripcion: 'Espalda nadadora, con el logo dorado.', fotos: ['fotos/ropa/top.jpg'], activo: true },
     { id: 'sudadera', nombre: 'Sudadera con Capucha', categoria: 'Competición, Afición', tipo: 'sudadera', precio: 20, tallas: TALLAS_SUDADERA, descripcion: 'Con bolsillo delantero y el logo dorado.', fotos: ['fotos/ropa/sudadera.jpg'], activo: true },
+    { id: 'chaqueta-invierno', nombre: 'Chaqueta Invierno', categoria: 'Competición, Afición', tipo: 'chandal', precio: 30, tallas: ['6', '8', '10', '12', '14', '16', 'S', 'M', 'L', 'XL'], descripcion: 'Chaqueta de abrigo negra con capucha ajustable, forro acolchado y el logo dorado del club en el pecho. Bolsillos con solapa, puños con velcro y bolsillo interior con cremallera.', fotos: ['fotos/ropa/chaqueta-invierno.jpg', 'fotos/ropa/chaqueta-invierno-detras.jpg', 'fotos/ropa/chaqueta-invierno-interior.jpg'], activo: true },
     { id: 'saco', nombre: 'Saco', categoria: 'Competición', tipo: 'mochila', precio: 5, tallas: ['Única'], descripcion: 'Saco de cuerdas con el logo dorado.', fotos: ['fotos/ropa/saco.jpg'], activo: true },
     { id: 'maleta', nombre: 'Maleta', categoria: 'Competición', tipo: 'otro', precio: 100, tallas: ['Única'], descripcion: 'Rígida, con ruedas y el logo del club.', fotos: ['fotos/ropa/maleta.jpg'], activo: true },
     { id: 'camiseta-hombre', nombre: 'Camiseta Hombre', categoria: 'Afición', tipo: 'camiseta', precio: 10, tallas: TALLAS_HOMBRE, descripcion: 'Manga corta, con el logo dorado en el pecho.', fotos: ['fotos/ropa/camiseta-hombre-delante.jpg', 'fotos/ropa/camiseta-hombre-detras.jpg'], activo: true },
@@ -2306,7 +2337,7 @@ const EJEMPLO = {
 
 /* ---------- modo demo: imita la hoja de Google en este dispositivo ---------- */
 const Demo = (() => {
-  const KEY = 'club-demo-v3';
+  const KEY = 'club-demo-v4';
   const PASS = '1234';
   const POOL_SEMANA = ['16:00', '17:00', '18:00', '19:00', '20:00'];
   const POOL_SABADO = ['09:00', '10:00', '11:00', '12:00', '13:00'];
@@ -2320,7 +2351,12 @@ const Demo = (() => {
   const horasDelDia = f => ((EJEMPLO.ajustes.diasSemanaSinClases || []).includes(diaSemana(f)) ? [] : (HORARIOS_DEMO[diaSemana(f)] || []).slice());
   const prod = id => EJEMPLO.productos.find(p => p.id === id);
   function lineas(items) {
-    return items.map(([id, talla, cantidad]) => { const p = prod(id); return { id, nombre: p.nombre, talla, cantidad, precio: p.precio }; });
+    return items.map(([id, talla, cantidad, porPrenda]) => {
+      const p = prod(id), inc = incluyeDe(p);
+      const l = { id, nombre: p.nombre, talla, cantidad, precio: p.precio };
+      if (inc.length) l.partes = inc.map((nombre, i) => ({ nombre, talla: (porPrenda && porPrenda[i]) || talla }));
+      return l;
+    });
   }
   // deportistas: en la vista previa privada, la lista real del club; si no, nombres inventados
   const ORIGEN_DEP = DEPORTISTAS_CLUB ? 'club-' + DEPORTISTAS_CLUB.length : 'ejemplo';
@@ -2348,17 +2384,21 @@ const Demo = (() => {
     if (reservas[4]) reservas[4].estado = 'Cancelada';
     const p1 = lineas([['chaqueta', '134-140', 1], ['pantalon', '134-140', 1]]);
     const p2 = lineas([['camiseta-hombre', 'S', 2], ['sudadera', 'M', 1]]);
+    const p3 = lineas([['chandal-completo', '134-140', 1, ['146-152', '134-140', '134-140', '134-140', '134-140']], ['camiseta-tirantes', '134-140', 1]]);
+    const p4 = lineas([['chandal-completo', '122-128', 1]]);
     const tot = ls => ls.reduce((s, l) => s + l.precio * l.cantidad, 0);
     const pedidos = [
       { id: 'P-0001', creado: marca(new Date(Date.now() - 3 * 864e5)), nombre: 'Lucía Ferrer', telefono: '612 345 678', email: '', observaciones: '', estado: 'Pagado', lineas: p1, total: tot(p1) },
       { id: 'P-0002', creado: marca(new Date(Date.now() - 864e5)), nombre: 'Abril Soler', telefono: '622 456 789', email: '', observaciones: 'Si se puede, nombre bordado en la sudadera: ABRIL', estado: 'Pendiente', lineas: p2, total: tot(p2) },
+      { id: 'P-0003', creado: marca(new Date(Date.now() - 5 * 36e5)), nombre: 'Paula Navarro', telefono: '655 908 112', email: '', observaciones: '', estado: 'Pendiente', lineas: p3, total: tot(p3) },
+      { id: 'P-0004', creado: marca(new Date(Date.now() - 2 * 36e5)), nombre: 'Vega Romero', telefono: '644 118 503', email: '', observaciones: '', estado: 'Pagado', lineas: p4, total: tot(p4) },
     ];
-    return { v: 3, reservas, pedidos };
+    return { v: 4, reservas, pedidos };
   }
   function cargar() {
     if (db) return db;
     const g = store.get(KEY, null);
-    db = g && g.v === 3 && Array.isArray(g.reservas) ? g : sembrar();
+    db = g && g.v === 4 && Array.isArray(g.reservas) ? g : sembrar();
     guardar();
     return db;
   }
@@ -2409,7 +2449,15 @@ const Demo = (() => {
       const p = prod(it.id);
       if (!p || !p.tallas.includes(it.talla)) return espera({ ok: false, error: 'Uno de los productos ya no está disponible. Revisa el pedido.' });
       if (!(p.precio > 0)) return espera({ ok: false, error: `${p.nombre}: el club todavía no ha puesto el precio. Quítala del pedido.` });
-      ls.push({ id: p.id, nombre: p.nombre, talla: it.talla, cantidad: Math.max(1, Math.min(10, it.cantidad | 0)), precio: p.precio });
+      const l = { id: p.id, nombre: p.nombre, talla: it.talla, cantidad: Math.max(1, Math.min(10, it.cantidad | 0)), precio: p.precio };
+      const inc = incluyeDe(p);
+      if (inc.length) {
+        const dadas = Array.isArray(it.partes) ? it.partes : [];
+        l.partes = inc.map(nombre => { const x = dadas.find(q => q && normPrenda(q.nombre) === normPrenda(nombre)); return { nombre, talla: x ? String(x.talla) : it.talla }; });
+        if (l.partes.some(x => !p.tallas.includes(x.talla))) return espera({ ok: false, error: `${p.nombre}: revisa la talla de cada prenda.` });
+      }
+      const ya = ls.find(x => x.id === l.id && x.talla === l.talla && firmaPartes(x) === firmaPartes(l));
+      if (ya) ya.cantidad = Math.min(10, ya.cantidad + l.cantidad); else ls.push(l);
     }
     if (!ls.length) return espera({ ok: false, error: 'El pedido está vacío.' });
     const total = ls.reduce((s, l) => s + l.precio * l.cantidad, 0);
@@ -2595,7 +2643,10 @@ const iconoPago = m => {
 /* Nombre de la prenda con la marca del club en cursiva al final: «Camiseta Victoria» */
 const conMarca = nombre => {
   const m = CONFIG.MARCA_ROPA, n = String(nombre || '');
-  return m && !n.toLowerCase().endsWith(m.toLowerCase()) ? `${esc(n)} <em class="marca">${esc(m)}</em>` : esc(n);
+  if (!m) return esc(n);
+  // si ya lo escribieron en la hoja («Chaqueta Invierno Victoria»), también va en cursiva
+  if (n.toLowerCase().endsWith(' ' + m.toLowerCase())) return `${esc(n.slice(0, -m.length).trim())} <em class="marca">${esc(n.slice(-m.length))}</em>`;
+  return `${esc(n)} <em class="marca">${esc(m)}</em>`;
 };
 const precioTxt = p => (conPrecio(p) ? euros(p.precio) : 'Precio por confirmar');
 
@@ -3351,7 +3402,15 @@ const productos = () => ((S.init && S.init.productos) || []).filter(p => p.activ
 const producto = id => productos().find(p => p.id === id);
 const pedidosAbiertos = () => !!ajustes().pedidosAbiertos;
 function limpiarCarrito() {
-  S.carrito = S.carrito.filter(l => { const p = producto(l.id); return p && p.tallas.includes(l.talla) && l.cantidad > 0; });
+  S.carrito = S.carrito.filter(l => {
+    const p = producto(l.id);
+    if (!p || !p.tallas.includes(l.talla) || !(l.cantidad > 0)) return false;
+    // si el club cambia las prendas de la equipación, las tallas por prenda se rehacen con la de la equipación
+    const inc = incluyeDe(p);
+    if (!inc.length) delete l.partes;
+    else if (!Array.isArray(l.partes) || l.partes.length !== inc.length || l.partes.some((x, i) => !x || normPrenda(x.nombre) !== normPrenda(inc[i]) || !p.tallas.includes(x.talla))) l.partes = inc.map(nombre => ({ nombre, talla: l.talla }));
+    return true;
+  });
 }
 const unidades = () => S.carrito.reduce((s, l) => s + l.cantidad, 0);
 const totalCarrito = () => S.carrito.reduce((s, l) => { const p = producto(l.id); return s + (p ? p.precio * l.cantidad : 0); }, 0);
@@ -3390,7 +3449,7 @@ function vRopa() {
 }
 function abrirProducto(id) {
   const p = producto(id); if (!p) return;
-  S.sel = { id, talla: p.tallas.length === 1 ? p.tallas[0] : null, cantidad: 1 };
+  S.sel = { id, talla: p.tallas.length === 1 ? p.tallas[0] : null, cantidad: 1, partes: incluyeDe(p).map(() => (p.tallas.length === 1 ? p.tallas[0] : '')) };
   sheet.open(htmlProducto(p));
   conectarGaleria();
 }
@@ -3413,6 +3472,35 @@ function listaIncluye(items) {
     return `<li><span class="inc-foto">${f ? `<img src="${esc(f)}" alt="" loading="lazy">` : ICON.shirt}</span><span class="inc-n">${conMarca(base(n))}</span></li>`;
   }).join('')}</ul></div>`;
 }
+/* ---------- equipaciones (packs): qué prendas lleva cada una y de qué talla ---------- */
+// «Camiseta Victoria» y «Camiseta» son la misma prenda (sin tildes ni mayúsculas)
+const normPrenda = n => {
+  const m = (CONFIG.MARCA_ROPA || '').toLowerCase();
+  let s = String(n || '').trim().toLowerCase();
+  if (m && s.endsWith(' ' + m)) s = s.slice(0, -m.length - 1).trim();
+  return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+};
+const sinMarca = n => { const m = CONFIG.MARCA_ROPA || '', s = String(n || '').trim(); return m && s.toLowerCase().endsWith(' ' + m.toLowerCase()) ? s.slice(0, -m.length).trim() : s; };
+/** Prendas que lleva un pack, sacadas de «Incluye: …» de su descripción ([] si no es un pack) */
+const incluyeDe = p => (p ? partesDescripcion(p.descripcion).incluye : []);
+const prodDeLinea = l => producto(l.id) || productos().find(x => x.nombre === l.nombre);
+const prendaSuelta = n => productos().find(x => normPrenda(x.nombre) === normPrenda(n));
+/** Prendas y tallas de una línea de pedido: las que se eligieron o, en pedidos antiguos, todas con la talla del pack */
+function partesDe(l) {
+  if (Array.isArray(l.partes) && l.partes.length) return l.partes;
+  return incluyeDe(prodDeLinea(l)).map(nombre => ({ nombre, talla: l.talla }));
+}
+const firmaPartes = l => (l.partes || []).map(x => x.talla).join('|');
+const tallaCorta = t => (/^[uú]nica$/i.test(String(t)) ? 'Única' : String(t));
+/** «talla 134-140» o, si las prendas del pack van de tallas distintas, «tallas por prenda» */
+const tallaLinea = l => (partesDe(l).some(x => x.talla !== l.talla) ? 'tallas por prenda' : tallaTxt(l.talla));
+/** «Chaqueta Chándal: 134-140», una por prenda del pack */
+const partesLinea = l => partesDe(l).map(x => `${sinMarca(x.nombre)}: ${tallaCorta(x.talla)}`);
+const partesHtml = l => { const ps = partesDe(l); return ps.length ? `<span class="ol-partes">${ps.map(x => `<span class="ol-parte">${esc(sinMarca(x.nombre))} <b>${esc(tallaCorta(x.talla))}</b></span>`).join('')}</span>` : ''; };
+/** Nombre con el que se suma una prenda del pack: el de la prenda suelta si existe («Camiseta» + «Camiseta») */
+const nombrePrenda = n => { const pr = prendaSuelta(n); return pr ? pr.nombre : sinMarca(n); };
+const masRepetida = arr => { const c = {}; arr.forEach(x => { c[x] = (c[x] || 0) + 1; }); return Object.keys(c).sort((a, b) => c[b] - c[a])[0] || ''; };
+
 function galeria(p) {
   const fs = fotosDe(p);
   const desc = partesDescripcion(p.descripcion);
@@ -3435,9 +3523,19 @@ function conectarGaleria() {
 function htmlProducto(p) {
   const s = S.sel;
   const sizes = p.tallas.map(t => `<button class="size" type="button" data-act="talla" data-talla="${esc(t)}" aria-pressed="${s.talla === t}">${esc(t)}</button>`).join('');
+  // equipación completa: además de la talla, la de cada prenda (por si alguna la necesitan de otra talla)
+  const inc = p.tallas.length > 1 ? incluyeDe(p) : [];
+  const porPrenda = inc.length ? `<div class="field partes-field"><span class="label" id="lbl-partes">Talla de cada prenda</span>
+      <p class="meta small">Al elegir la talla se pone en todas las prendas. Si alguna la necesitáis de otra talla, cámbiala aquí.</p>
+      <ul class="partes-sel" aria-labelledby="lbl-partes">${inc.map((n, i) => {
+        const pr = prendaSuelta(n), f = pr && fotosDe(pr)[0];
+        return `<li class="parte"><span class="inc-foto">${f ? `<img src="${esc(f)}" alt="" loading="lazy">` : ICON.shirt}</span><label class="parte-n" for="pt-${i}">${conMarca(sinMarca(n))}</label>
+          <select class="input input-sm select parte-t" id="pt-${i}" data-change="parte" data-i="${i}"><option value="">Talla</option>${p.tallas.map(t => `<option value="${esc(t)}"${s.partes[i] === t ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></li>`;
+      }).join('')}</ul></div>` : '';
   return `<div class="sheet-head"><h2 class="h2" id="sheet-title" tabindex="-1">${conMarca(p.nombre)}</h2>${btnCerrar}</div>
     ${galeria(p)}
-    <div class="field"><span class="label" id="lbl-talla">Talla</span><div class="sizes" role="group" aria-labelledby="lbl-talla">${sizes}</div></div>
+    <div class="field"><span class="label" id="lbl-talla">${inc.length ? 'Talla de la equipación' : 'Talla'}</span><div class="sizes" role="group" aria-labelledby="lbl-talla">${sizes}</div></div>
+    ${porPrenda}
     <div class="field"><span class="label" id="lbl-cant">Cantidad</span>
       <div class="stepper" role="group" aria-labelledby="lbl-cant"><button type="button" data-act="menos" aria-label="Quitar una unidad">−</button><output id="sel-cant">${s.cantidad}</output><button type="button" data-act="mas" aria-label="Añadir una unidad">+</button></div></div>
     <p class="err" id="p-sel-err" role="alert" hidden></p>
@@ -3448,21 +3546,29 @@ function htmlProducto(p) {
 function actualizarSel() {
   const p = producto(S.sel.id);
   el.panel.querySelectorAll('.size').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.talla === S.sel.talla)));
+  el.panel.querySelectorAll('.parte-t').forEach(x => { x.value = (S.sel.partes || [])[Number(x.dataset.i)] || ''; });
   const o = $('#sel-cant', el.panel); if (o) o.textContent = S.sel.cantidad;
   const b = $('#btn-anadir', el.panel); if (b) b.textContent = `Añadir al pedido, ${euros(p.precio * S.sel.cantidad)}`;
-  const e = $('#p-sel-err', el.panel); if (e && S.sel.talla) e.hidden = true;
+  const e = $('#p-sel-err', el.panel); if (e && S.sel.talla && !(S.sel.partes || []).some(t => !t)) e.hidden = true;
 }
 function anadir() {
   const p = producto(S.sel.id);
   if (!p || !conPrecio(p)) return;
-  if (!S.sel.talla) { const e = $('#p-sel-err', el.panel); e.textContent = 'Elige una talla.'; e.hidden = false; return; }
-  const l = S.carrito.find(x => x.id === p.id && x.talla === S.sel.talla);
-  if (l) l.cantidad = Math.min(10, l.cantidad + S.sel.cantidad); else S.carrito.push({ id: p.id, talla: S.sel.talla, cantidad: S.sel.cantidad });
+  const inc = incluyeDe(p);
+  const error = m => { const e = $('#p-sel-err', el.panel); e.textContent = m; e.hidden = false; };
+  const elegidas = S.sel.partes || [];
+  if (inc.length && p.tallas.length > 1 && elegidas.some(t => !t)) return error(S.sel.talla ? 'Elige la talla de cada prenda.' : 'Elige la talla.');
+  // la talla de la equipación: la elegida arriba o, si solo se eligieron por prenda, la que más se repite
+  const talla = S.sel.talla || (inc.length ? masRepetida(elegidas) : '');
+  if (!talla) return error('Elige una talla.');
+  const nueva = { id: p.id, talla, cantidad: S.sel.cantidad };
+  if (inc.length) nueva.partes = inc.map((nombre, i) => ({ nombre, talla: p.tallas.length > 1 ? elegidas[i] : talla }));
+  const l = S.carrito.find(x => x.id === p.id && x.talla === talla && firmaPartes(x) === firmaPartes(nueva));
+  if (l) l.cantidad = Math.min(10, l.cantidad + S.sel.cantidad); else S.carrito.push(nueva);
   guardarCarrito();
-  const t = S.sel.talla;
   sheet.close();
   renderView();
-  toast(`Añadido: ${p.nombre}, ${tallaTxt(t)}`);
+  toast(`Añadido: ${p.nombre}, ${tallaLinea(nueva)}`);
 }
 function renderCarrito() {
   const n = unidades();
@@ -3477,7 +3583,7 @@ function htmlLineas() {
   if (!S.carrito.length) return '<div class="empty"><p>Tu pedido está vacío.</p></div>';
   return `<ul class="lines">${S.carrito.map((l, i) => {
     const p = producto(l.id);
-    return `<li class="line"><div class="line-main"><span class="line-name">${conMarca(p.nombre)}</span><span class="line-meta">${cap(tallaTxt(l.talla))}, ${euros(p.precio)} la unidad</span></div>
+    return `<li class="line"><div class="line-main"><span class="line-name">${conMarca(p.nombre)}</span><span class="line-meta">${cap(tallaLinea(l))}, ${euros(p.precio)} la unidad</span>${partesHtml(l)}</div>
       <span class="line-total">${euros(p.precio * l.cantidad)}</span>
       <div class="stepper stepper-sm" role="group" aria-label="Cantidad de ${esc(p.nombre)}"><button type="button" data-act="linea-menos" data-i="${i}" aria-label="Quitar una unidad">−</button><output>${l.cantidad}</output><button type="button" data-act="linea-mas" data-i="${i}" aria-label="Añadir una unidad">+</button></div></li>`;
   }).join('')}</ul><p class="total-row"><span>Total</span><b>${euros(totalCarrito())}</b></p>`;
@@ -3513,16 +3619,16 @@ async function enviarPedido(form) {
   if (!pedidosAbiertos()) return mostrarError(form, 'p-err', { error: 'Los pedidos están cerrados ahora mismo.' });
   const btn = $('#p-enviar', form);
   ocupado(btn, true, 'Enviando pedido…');
-  const res = await API.pedido(Object.assign({ items: S.carrito.map(l => ({ id: l.id, talla: l.talla, cantidad: l.cantidad })), observaciones: String(form.elements.observaciones.value).trim() }, datos));
+  const res = await API.pedido(Object.assign({ items: S.carrito.map(l => Object.assign({ id: l.id, talla: l.talla, cantidad: l.cantidad }, l.partes ? { partes: l.partes.map(x => ({ nombre: x.nombre, talla: x.talla })) } : {})), observaciones: String(form.elements.observaciones.value).trim() }, datos));
   if (!sheet.isOpen()) return;
   if (!res.ok) { ocupado(btn, false); return mostrarError(form, 'p-err', { error: res.error || 'No se ha podido enviar el pedido.' }); }
   recordarContacto(form, datos);
   S.carrito = []; guardarCarrito();
   renderView();
   const a = ajustes();
-  const lineas = (res.data.lineas || []).map(l => `<li><span>${conMarca(l.nombre)}, ${tallaTxt(l.talla)} ×${l.cantidad}</span><span>${euros(l.precio * l.cantidad)}</span></li>`).join('');
+  const lineas = (res.data.lineas || []).map(l => `<li><span>${conMarca(l.nombre)}, ${tallaLinea(l)} ×${l.cantidad}${partesHtml(l)}</span><span>${euros(l.precio * l.cantidad)}</span></li>`).join('');
   // el pedido, escrito como mensaje para enviarlo al WhatsApp del club con un toque
-  const msgWa = [`Hola, acabo de hacer un pedido de ropa en la app (${res.data.id}):`, ...(res.data.lineas || []).map(l => `• ${l.nombre}, ${tallaTxt(l.talla)} ×${l.cantidad}: ${euros(l.precio * l.cantidad)}`), `Total: ${euros(res.data.total)}`, `Deportista: ${datos.nombre}`, `Teléfono: ${datos.telefono}`].join('\n');
+  const msgWa = [`Hola, acabo de hacer un pedido de ropa en la app (${res.data.id}):`, ...(res.data.lineas || []).flatMap(l => [`• ${l.nombre}, ${tallaLinea(l)} ×${l.cantidad}: ${euros(l.precio * l.cantidad)}`, ...partesLinea(l).map(x => `   – ${x}`)]), `Total: ${euros(res.data.total)}`, `Deportista: ${datos.nombre}`, `Teléfono: ${datos.telefono}`].join('\n');
   const wa = CONFIG.WHATSAPP_CLUB ? `<a class="btn btn-primary btn-block btn-wa" href="${waUrl(CONFIG.WHATSAPP_CLUB, msgWa)}" target="_blank" rel="noopener">${ICON.chat}<span>Enviar el pedido por WhatsApp</span></a>` : '';
   sheet.set(`<div class="done">
       <div class="done-mark">${ICON.check}</div>
@@ -3973,15 +4079,42 @@ function listaReservas(lista) {
   });
   return out;
 }
-/* Unidades por prenda y talla, sin contar los pedidos cancelados (para el proveedor) */
+/* Unidades por prenda y talla para el proveedor, sin contar los pedidos cancelados.
+   Las equipaciones completas se cuentan por prendas (chaqueta, pantalón…), sumadas a las sueltas del mismo nombre. */
 function resumenProveedor(pedidos) {
   const res = {};
+  const sumar = (nombre, talla, n, deEquip) => {
+    const r = res[nombre] || (res[nombre] = { total: 0, tallas: {}, equip: 0 });
+    r.total += n; r.tallas[talla] = (r.tallas[talla] || 0) + n;
+    if (deEquip) r.equip += n;
+  };
   pedidos.filter(p => p.estado !== 'Cancelado').forEach(p => (p.lineas || []).forEach(l => {
-    const r = res[l.nombre] || (res[l.nombre] = { total: 0, tallas: {} });
-    r.total += l.cantidad; r.tallas[l.talla] = (r.tallas[l.talla] || 0) + l.cantidad;
+    const partes = partesDe(l);
+    if (!partes.length) sumar(l.nombre, l.talla, Number(l.cantidad) || 0, false);
+    else partes.forEach(x => sumar(nombrePrenda(x.nombre), x.talla, Number(l.cantidad) || 0, true));
   }));
   return res;
 }
+/* Cada equipación completa pedida, con la talla de cada prenda (para preparar los paquetes) */
+function equipacionesPedidas(pedidos) {
+  const out = [];
+  pedidos.filter(p => p.estado !== 'Cancelado').forEach(p => (p.lineas || []).forEach(l => {
+    const partes = partesDe(l);
+    if (partes.length) out.push({ pedido: p.id, deportista: p.nombre, equipacion: l.nombre, cantidad: Number(l.cantidad) || 0, partes });
+  }));
+  return out;
+}
+/* Las equipaciones agrupadas por tipo (por si hay más de una), con sus prendas como columnas */
+function gruposEquipaciones(pedidos) {
+  const g = {};
+  equipacionesPedidas(pedidos).forEach(e => {
+    const x = g[e.equipacion] || (g[e.equipacion] = { nombre: e.equipacion, prendas: [], filas: [] });
+    e.partes.forEach(q => { if (!x.prendas.includes(sinMarca(q.nombre))) x.prendas.push(sinMarca(q.nombre)); });
+    x.filas.push(e);
+  });
+  return Object.values(g).map(x => Object.assign(x, { unidades: x.filas.reduce((s, e) => s + e.cantidad, 0) }));
+}
+const tallaDeParte = (e, prenda) => { const q = e.partes.find(z => sinMarca(z.nombre) === prenda); return q ? tallaCorta(q.talla) : ''; };
 const pedidosOrdenados = d => d.pedidos.slice().sort((a, b) => a.id < b.id ? 1 : -1);
 const pedidosDe = (peds, f) => peds.filter(p => f === 'todos' || p.estado.toLowerCase() === f);
 function vAdminPedidos() {
@@ -3993,8 +4126,10 @@ function vAdminPedidos() {
   const pendiente = vivos.filter(p => p.estado === 'Pendiente').reduce((s, p) => s + Number(p.total || 0), 0);
   const filas = Object.keys(res).sort().map(n => {
     const tallas = Object.keys(res[n].tallas).sort((a, b) => ordenTalla(a) - ordenTalla(b));
-    return `<li class="sum-row"><span class="sum-name">${esc(n)}</span><span class="sum-total">${res[n].total} ${res[n].total === 1 ? 'ud.' : 'uds.'}</span><span class="sum-sizes">${tallas.map(t => `<span class="chip">${/^[uú]nica$/i.test(t) ? 'Única' : esc(t)} <b>×${res[n].tallas[t]}</b></span>`).join('')}</span></li>`;
+    const eq = res[n].equip ? `<span class="sum-equip">${res[n].equip === res[n].total ? 'De' : `${res[n].equip} de`} equipaciones completas</span>` : '';
+    return `<li class="sum-row"><span class="sum-name">${esc(n)}${eq}</span><span class="sum-total">${res[n].total} ${res[n].total === 1 ? 'ud.' : 'uds.'}</span><span class="sum-sizes">${tallas.map(t => `<span class="chip">${/^[uú]nica$/i.test(t) ? 'Única' : esc(t)} <b>×${res[n].tallas[t]}</b></span>`).join('')}</span></li>`;
   }).join('');
+  const nEquip = equipacionesPedidas(peds).reduce((s, e) => s + e.cantidad, 0);
   const cuenta = f => f === 'todos' ? peds.length : peds.filter(p => p.estado.toLowerCase() === f).length;
   const seg = [['todos', 'Todos'], ['pendiente', 'Pendientes'], ['pagado', 'Pagados'], ['entregado', 'Entregados'], ['cancelado', 'Cancelados']]
     .map(([id, t]) => `<button type="button" data-act="filtro-p" data-f="${id}" aria-pressed="${S.admin.filtroP === id}">${t}<span class="count">${cuenta(id)}</span></button>`).join('');
@@ -4005,7 +4140,7 @@ function vAdminPedidos() {
       <div class="order-top"><span class="ref">${esc(p.id)}</span><span class="status s-${esc(p.estado.toLowerCase())}">${esc(p.estado)}</span><span class="meta small">${esc(p.creado || '')}</span></div>
       <p class="who">${esc(p.nombre)}</p>
       <p class="meta"><span class="sel">${esc(p.telefono)}</span>${p.email ? `, <span class="sel">${esc(p.email)}</span>` : ''}</p>
-      <ul class="order-lines">${(p.lineas || []).map(l => `<li><span>${esc(l.nombre)}, ${tallaTxt(l.talla)} ×${l.cantidad}</span><span>${euros(l.precio * l.cantidad)}</span></li>`).join('')}</ul>
+      <ul class="order-lines">${(p.lineas || []).map(l => `<li><span>${esc(l.nombre)}, ${tallaLinea(l)} ×${l.cantidad}${partesHtml(l)}</span><span>${euros(l.precio * l.cantidad)}</span></li>`).join('')}</ul>
       <p class="total-row total-sm"><span>Total</span><b>${euros(Number(p.total || 0))}</b></p>
       ${p.observaciones ? `<p class="note">${esc(p.observaciones)}</p>` : ''}
       <div class="actions"><label class="sr-only" for="st-${esc(p.id)}">Estado del pedido ${esc(p.id)}</label>
@@ -4016,7 +4151,7 @@ function vAdminPedidos() {
   return `<div class="view">
     <header class="head head-row"><div><h1 class="h1">Pedidos</h1><p class="lead">${vivos.length} ${vivos.length === 1 ? 'pedido' : 'pedidos'}, ${euros(importe)} en total. Pendiente de cobro: ${euros(pendiente)}.</p></div>
       ${botonesCabecera_()}</header>
-    ${filas ? `<section class="summary" aria-labelledby="sum-h"><h2 class="h2" id="sum-h">Resumen para el proveedor</h2><p class="meta">Unidades por prenda y talla, sin contar pedidos cancelados.</p><ul class="sum-list">${filas}</ul></section>` : ''}
+    ${filas ? `<section class="summary" aria-labelledby="sum-h"><h2 class="h2" id="sum-h">Resumen para el proveedor</h2><p class="meta">Unidades por prenda y talla, sin contar pedidos cancelados.${nEquip ? ` Las ${nEquip === 1 ? 'equipación completa se cuenta' : `${nEquip} equipaciones completas se cuentan`} por prendas.` : ''}</p><ul class="sum-list">${filas}</ul></section>` : ''}
     <div class="toolbar"><div class="seg" role="group" aria-label="Filtrar pedidos">${seg}</div></div>
     <div class="orders">${cards || '<div class="empty"><p>No hay pedidos en esta lista.</p></div>'}</div>
   </div>`;
@@ -4234,19 +4369,39 @@ function datosExportar(tab, que) {
   const t = (S.admin.filtroT !== 'todas' ? (S.admin.filtroT === 'Bono' ? ' · bonos' : ' · clases sueltas') : '') + (S.admin.filtroPago !== 'todos' ? (S.admin.filtroPago === 'Pagado' ? ' · pagadas' : ' · pendientes de pago') : '');
   return { lista, nombre: (QUE_RESERVAS.find(x => x[0] === que) || ['', 'Todas'])[1] + t, q };
 }
+/* Pedidos: dos listados distintos */
+const LISTADOS_PEDIDOS = [
+  ['proveedor', 'Para el proveedor', 'Prendas y tallas que hay que pedir, con foto. Las equipaciones completas, desglosadas por prenda.'],
+  ['pedidos', 'Por pedidos', 'Cada pedido con la familia, el teléfono, las prendas (con la talla de cada una) y el total.'],
+];
+const listadoP = () => (S.admin.listadoP === 'pedidos' ? 'pedidos' : 'proveedor');
+// en el listado del proveedor no cuentan los pedidos cancelados
+const cuentaExportar = (tab, que, listado) => { const l = datosExportar(tab, que).lista; return tab === 'pedidos' && listado === 'proveedor' ? l.filter(p => p.estado !== 'Cancelado').length : l.length; };
+function contarExportar(f) {
+  f.querySelectorAll('.exp-op[data-que]').forEach(o => { const c = o.querySelector('.count'); if (c) c.textContent = cuentaExportar(f.dataset.tab, o.dataset.que, f.dataset.listado); });
+  const sel = f.querySelector('input[name="que"]:checked');
+  if (f.dataset.listado === 'proveedor' && sel && sel.value === 'cancelado') { const t = f.querySelector('input[name="que"][value="todos"]'); if (t) t.checked = true; }
+}
 function hojaExportar() {
   const tab = S.admin.tab === 'pedidos' ? 'pedidos' : 'reservas';
   const d = S.admin.data;
   const opciones = tab === 'pedidos' ? QUE_PEDIDOS : QUE_RESERVAS;
-  const actual = tab === 'pedidos' ? S.admin.filtroP : S.admin.filtroR;
-  const n = que => datosExportar(tab, que).lista.length;
+  const listado = tab === 'pedidos' ? listadoP() : '';
+  let actual = tab === 'pedidos' ? S.admin.filtroP : S.admin.filtroR;
+  if (listado === 'proveedor' && actual === 'cancelado') actual = 'todos';
+  const n = que => cuentaExportar(tab, que, listado);
+  const tipos = tab === 'pedidos' ? `<fieldset class="exp-listado"><legend class="label">Qué listado</legend>
+        <div class="exp-tipos">${LISTADOS_PEDIDOS.map(([id, t, txt]) => `<label class="exp-tipo"><input type="radio" name="listado" value="${id}" data-change="exp-listado"${id === listado ? ' checked' : ''}><span class="exp-tipo-t"><b>${t}</b><small>${txt}</small></span></label>`).join('')}</div>
+      </fieldset>` : '';
   const q = tab === 'reservas' ? S.admin.q.trim() : '';
   // se van cargando la librería del PDF y el logotipo mientras se elige
   libPDF().catch(() => {}); logoPNG();
   return `<div class="sheet-head"><h2 class="h2" id="sheet-title" tabindex="-1">Exportar ${tab}</h2>${btnCerrar}</div>
-    <form class="form exp" id="f-exportar" data-tab="${tab}" novalidate>
-      <fieldset class="exp-que"><legend class="label">Qué quieres exportar</legend>
-        <div class="exp-ops">${opciones.map(([id, t]) => `<label class="exp-op"><input type="radio" name="que" value="${id}"${id === actual ? ' checked' : ''}><span>${t}</span><span class="count">${n(id)}</span></label>`).join('')}</div>
+    <form class="form exp" id="f-exportar" data-tab="${tab}"${listado ? ` data-listado="${listado}"` : ''} novalidate>
+      ${tipos}
+      <fieldset class="exp-que"><legend class="label">${tab === 'pedidos' ? 'Qué pedidos' : 'Qué quieres exportar'}</legend>
+        <div class="exp-ops">${opciones.map(([id, t]) => `<label class="exp-op" data-que="${id}"><input type="radio" name="que" value="${id}"${id === actual ? ' checked' : ''}><span>${t}</span><span class="count">${n(id)}</span></label>`).join('')}</div>
+        ${tab === 'pedidos' ? '<p class="meta exp-solo-prov">Sin contar los pedidos cancelados.</p>' : ''}
         ${q ? `<p class="meta">Solo las que coinciden con la búsqueda «${esc(q)}».</p>` : ''}
         ${tab === 'reservas' && S.admin.filtroT !== 'todas' ? `<p class="meta">Solo ${S.admin.filtroT === 'Bono' ? 'las de bono' : 'las clases sueltas'}, como en el filtro del panel.</p>` : ''}
       </fieldset>
@@ -4258,17 +4413,19 @@ function hojaExportar() {
       ${d.hojaUrl ? '<p class="meta">Los datos completos están siempre en la hoja de Google del club.</p>' : ''}
     </form>`;
 }
-async function exportar(tab, que, formato) {
-  const { lista, nombre, q } = datosExportar(tab, que);
-  if (!lista.length) throw new Error(`No hay ${tab} en «${nombre}».`);
+async function exportar(tab, que, formato, listado) {
+  let { lista, nombre, q } = datosExportar(tab, que);
+  const prov = tab === 'pedidos' && listado === 'proveedor';
+  if (prov) lista = lista.filter(p => p.estado !== 'Cancelado');
+  if (!lista.length) throw new Error(prov ? `No hay pedidos para el proveedor en «${nombre}».` : `No hay ${tab} en «${nombre}».`);
   const ahora = new Date();
   const cuando = `exportado el ${pad(ahora.getDate())}/${pad(ahora.getMonth() + 1)}/${ahora.getFullYear()} a las ${pad(ahora.getHours())}:${pad(ahora.getMinutes())}`;
   const cuenta = `${lista.length} ${tab === 'pedidos' ? (lista.length === 1 ? 'pedido' : 'pedidos') : (lista.length === 1 ? 'reserva' : 'reservas')}`;
-  const sub = `${nombre}${q ? ` («${q}»)` : ''} · ${cuenta} · ${cuando}`;
-  const archivo = `${tab}-${sinTildes(nombre)}-${ymd(ahora)}.${formato}`;
+  const sub = `${prov ? 'Pedidos: ' : ''}${nombre}${q ? ` («${q}»)` : ''}${prov ? ' (sin cancelados)' : ''} · ${cuenta} · ${cuando}`;
+  const archivo = `${prov ? 'proveedor' : tab}-${sinTildes(nombre)}-${ymd(ahora)}.${formato}`;
   const datos = formato === 'pdf'
-    ? (tab === 'pedidos' ? await pdfPedidos(lista, sub) : await pdfReservas(lista, sub))
-    : (tab === 'pedidos' ? excelPedidos(lista, sub) : excelReservas(lista, sub));
+    ? (prov ? await pdfProveedor(lista, sub) : tab === 'pedidos' ? await pdfPedidos(lista, sub) : await pdfReservas(lista, sub))
+    : (prov ? excelProveedor(lista, sub) : tab === 'pedidos' ? excelPedidos(lista, sub) : excelReservas(lista, sub));
   const r = await guardarArchivo(archivo, datos, formato === 'pdf' ? 'application/pdf' : MIME_XLSX);
   return { r, archivo };
 }
@@ -4439,14 +4596,8 @@ const Excel = (() => {
 })();
 
 const diaCorto = f => cap(DIAS[diaSemana(f)].slice(0, 3));
-const lineasTxt = p => (p.lineas || []).map(l => `${l.nombre} · ${/^[uú]nica$/i.test(l.talla) ? 'talla única' : 'talla ' + l.talla} ×${l.cantidad}`).join('\n');
+const lineasTxt = p => (p.lineas || []).map(l => [`${l.nombre} · ${tallaLinea(l)} ×${l.cantidad}`, ...partesLinea(l).map(x => `   – ${x}`)].join('\n')).join('\n');
 const unidades_ = p => (p.lineas || []).reduce((s, l) => s + Number(l.cantidad || 0), 0);
-function filasResumen(pedidos) {
-  const res = resumenProveedor(pedidos);
-  const out = [];
-  Object.keys(res).sort().forEach(n => Object.keys(res[n].tallas).sort((a, b) => ordenTalla(a) - ordenTalla(b)).forEach(t => out.push([n, /^[uú]nica$/i.test(t) ? 'Única' : t, res[n].tallas[t]])));
-  return out;
-}
 function excelReservas(lista, sub) {
   return Excel.libro([{
     nombre: 'Reservas', titulo: `Reservas de clases particulares · ${CONFIG.CLUB}`, subtitulo: sub,
@@ -4454,21 +4605,38 @@ function excelReservas(lista, sub) {
     filas: lista.map(r => [r.fecha, cap(DIAS[diaSemana(r.fecha)]), r.hora, r.nombre, r.telefono, r.email, tipoTxt(tipoDe(r)), r.comentario, r.estado, r.estado === 'Cancelada' ? '' : pagoDe(r), r.id, r.creada]),
   }], 'Reservas de clases particulares');
 }
+/* Listado por pedidos: cada pedido y, en otra hoja, cada prenda (las de las equipaciones, con su talla) */
 function excelPedidos(lista, sub) {
   const prendas = [];
-  lista.forEach(p => (p.lineas || []).forEach(l => prendas.push([p.id, p.creado, p.nombre, l.nombre, /^[uú]nica$/i.test(l.talla) ? 'Única' : l.talla, l.cantidad, l.precio, l.precio * l.cantidad, p.estado])));
+  lista.forEach(p => (p.lineas || []).forEach(l => {
+    prendas.push([p.id, p.creado, p.nombre, l.nombre, '', partesDe(l).length && tallaLinea(l) !== tallaTxt(l.talla) ? 'Por prenda' : tallaCorta(l.talla), l.cantidad, l.precio, l.precio * l.cantidad, p.estado]);
+    partesDe(l).forEach(x => prendas.push([p.id, p.creado, p.nombre, `   ${sinMarca(x.nombre)}`, l.nombre, tallaCorta(x.talla), l.cantidad, '', '', p.estado]));
+  }));
   return Excel.libro([
     { nombre: 'Pedidos', titulo: `Pedidos de ropa · ${CONFIG.CLUB}`, subtitulo: sub,
-      columnas: [{ titulo: 'Referencia', ancho: 12 }, { titulo: 'Hecho el', ancho: 17 }, { titulo: 'Deportista', ancho: 26 }, { titulo: 'Teléfono', ancho: 16 }, { titulo: 'Email', ancho: 26 }, { titulo: 'Prendas', ancho: 44, tipo: 'largo' }, { titulo: 'Unidades', ancho: 10, tipo: 'num' }, { titulo: 'Total', ancho: 12, tipo: 'euros' }, { titulo: 'Estado', ancho: 12 }, { titulo: 'Observaciones', ancho: 36, tipo: 'largo' }],
+      columnas: [{ titulo: 'Referencia', ancho: 12 }, { titulo: 'Hecho el', ancho: 17 }, { titulo: 'Deportista', ancho: 26 }, { titulo: 'Teléfono', ancho: 16 }, { titulo: 'Email', ancho: 26 }, { titulo: 'Prendas', ancho: 48, tipo: 'largo' }, { titulo: 'Unidades', ancho: 10, tipo: 'num' }, { titulo: 'Total', ancho: 12, tipo: 'euros' }, { titulo: 'Estado', ancho: 12 }, { titulo: 'Observaciones', ancho: 36, tipo: 'largo' }],
       filas: lista.map(p => [p.id, p.creado, p.nombre, p.telefono, p.email, lineasTxt(p), unidades_(p), Number(p.total || 0), p.estado, p.observaciones]),
       totales: [6, 7] },
-    { nombre: 'Prendas', titulo: `Prendas pedidas, una por fila · ${CONFIG.CLUB}`, subtitulo: sub,
-      columnas: [{ titulo: 'Pedido', ancho: 12 }, { titulo: 'Hecho el', ancho: 17 }, { titulo: 'Deportista', ancho: 26 }, { titulo: 'Prenda', ancho: 26 }, { titulo: 'Talla', ancho: 10 }, { titulo: 'Cantidad', ancho: 10, tipo: 'num' }, { titulo: 'Precio', ancho: 11, tipo: 'euros' }, { titulo: 'Importe', ancho: 11, tipo: 'euros' }, { titulo: 'Estado', ancho: 12 }],
-      filas: prendas, totales: [5, 7] },
-    { nombre: 'Resumen proveedor', titulo: 'Resumen para el proveedor', subtitulo: `Unidades por prenda y talla, sin contar los pedidos cancelados · ${sub}`,
-      columnas: [{ titulo: 'Prenda', ancho: 28 }, { titulo: 'Talla', ancho: 12 }, { titulo: 'Unidades', ancho: 11, tipo: 'num' }],
-      filas: filasResumen(lista), totales: [2] },
+    { nombre: 'Prendas', titulo: `Prendas de cada pedido, una por fila · ${CONFIG.CLUB}`, subtitulo: `${sub} · las prendas de cada equipación completa van debajo, con su talla`,
+      columnas: [{ titulo: 'Pedido', ancho: 12 }, { titulo: 'Hecho el', ancho: 17 }, { titulo: 'Deportista', ancho: 26 }, { titulo: 'Prenda', ancho: 28 }, { titulo: 'Dentro de', ancho: 22 }, { titulo: 'Talla', ancho: 11 }, { titulo: 'Cantidad', ancho: 10, tipo: 'num' }, { titulo: 'Precio', ancho: 11, tipo: 'euros' }, { titulo: 'Importe', ancho: 11, tipo: 'euros' }, { titulo: 'Estado', ancho: 12 }],
+      filas: prendas, totales: [8] },
   ], 'Pedidos de ropa');
+}
+/* Listado para el proveedor: unidades por prenda y talla y, aparte, cada equipación completa con sus tallas */
+function excelProveedor(lista, sub) {
+  const res = resumenProveedor(lista);
+  const filas = [];
+  Object.keys(res).sort().forEach(n => Object.keys(res[n].tallas).sort((a, b) => ordenTalla(a) - ordenTalla(b)).forEach(t => filas.push([n, tallaCorta(t), res[n].tallas[t]])));
+  const hojas = [{ nombre: 'Proveedor', titulo: `Listado para el proveedor · ${CONFIG.CLUB}`, subtitulo: `Unidades por prenda y talla (las equipaciones completas, desglosadas) · ${sub}`,
+    columnas: [{ titulo: 'Prenda', ancho: 30 }, { titulo: 'Talla', ancho: 12 }, { titulo: 'Unidades', ancho: 11, tipo: 'num' }],
+    filas, totales: [2] }];
+  const grupos = gruposEquipaciones(lista);
+  grupos.forEach((g, i) => hojas.push({
+    nombre: (grupos.length > 1 ? `Equipaciones ${i + 1}` : 'Equipaciones completas'), titulo: `${g.nombre}: talla de cada prenda · ${CONFIG.CLUB}`, subtitulo: `${g.unidades} ${g.unidades === 1 ? 'equipación' : 'equipaciones'} · ${sub}`,
+    columnas: [{ titulo: 'Pedido', ancho: 12 }, { titulo: 'Deportista', ancho: 26 }, { titulo: 'Unidades', ancho: 10, tipo: 'num' }, ...g.prendas.map(n => ({ titulo: n, ancho: Math.max(11, Math.min(20, n.length + 2)) }))],
+    filas: g.filas.map(e => [e.pedido, e.deportista, e.cantidad, ...g.prendas.map(n => tallaDeParte(e, n))]), totales: [2],
+  }));
+  return Excel.libro(hojas, 'Listado para el proveedor');
 }
 
 /* ---------- PDF con jsPDF + AutoTable (se cargan solo al exportar) ---------- */
@@ -4582,70 +4750,100 @@ function miniatura(src) {
     img.src = src;
   });
 }
-async function miniaturasPrendas(pedidos) {
-  const src = {};
-  pedidos.forEach(p => (p.lineas || []).forEach(l => {
-    if (src[l.nombre] !== undefined) return;
-    const pr = producto(l.id) || productos().find(x => x.nombre === l.nombre);
-    src[l.nombre] = pr ? (fotosDe(pr)[0] || '') : '';
-  }));
-  const nombres = Object.keys(src);
-  const datos = await Promise.all(nombres.map(n => miniatura(src[n])));
+/* Foto de cada prenda del listado del proveedor: la de la prenda suelta o, si solo va dentro de una equipación,
+   la foto de la equipación que le corresponde (cuando hay una foto por prenda después de la principal) */
+function fotoPrenda(nombre) {
+  const pr = productos().find(x => x.nombre === nombre) || prendaSuelta(nombre);
+  if (pr && fotosDe(pr)[0]) return fotosDe(pr)[0];
+  for (const k of productos()) {
+    const inc = incluyeDe(k), i = inc.findIndex(n => normPrenda(n) === normPrenda(nombre)), fs = fotosDe(k);
+    if (i >= 0 && fs.length === inc.length + 1) return fs[i + 1];
+  }
+  return '';
+}
+async function miniaturasPrendas(nombres) {
+  const datos = await Promise.all(nombres.map(n => miniatura(fotoPrenda(n))));
   const out = {};
   nombres.forEach((n, i) => { out[n] = datos[i]; });
   return out;
 }
+/* Listado por pedidos: cada pedido con sus prendas (las de la equipación completa, con la talla de cada una) */
 async function pdfPedidos(lista, sub) {
   const P = await pdfNuevo('Pedidos de ropa', sub);
   const vivos = lista.filter(p => p.estado !== 'Cancelado');
   const total = vivos.reduce((s, p) => s + Number(p.total || 0), 0);
   const pendiente = vivos.filter(p => p.estado === 'Pendiente').reduce((s, p) => s + Number(p.total || 0), 0);
-  let y = P.tabla({
+  const y = P.tabla({
     head: [['Ref.', 'Hecho el', 'Deportista', 'Teléfono', 'Prendas', 'Total', 'Estado']],
     body: lista.map(p => [p.id, p.creado || '', p.nombre, p.telefono, lineasTxt(p) + (p.observaciones ? `\nObs.: ${p.observaciones}` : ''), euros(Number(p.total || 0)), p.estado]),
     columnStyles: { 0: { cellWidth: 17 }, 1: { cellWidth: 31 }, 2: { cellWidth: 44, fontStyle: 'bold' }, 3: { cellWidth: 28 }, 4: { cellWidth: 'auto' }, 5: { cellWidth: 20, halign: 'right', fontStyle: 'bold' }, 6: { cellWidth: 22 } },
     didParseCell: h => { if (h.section === 'body' && lista[h.row.index] && lista[h.row.index].estado === 'Cancelado') { h.cell.styles.textColor = [150, 143, 130]; h.cell.styles.fontStyle = 'italic'; } },
   });
   const { doc, H } = P;
-  if (y > H - 40) { doc.addPage(); y = 31; }
+  let yy = y;
+  if (yy > H - 30) { doc.addPage(); yy = 31; }
   doc.setFont('helvetica', 'bold'); doc.setFontSize(10.5); doc.setTextColor(20, 17, 10);
-  doc.text(pdfTxt(`Total (sin cancelados): ${euros(total)}   ·   Pendiente de cobro: ${euros(pendiente)}`), 12, y + 8);
+  doc.text(pdfTxt(`Total (sin cancelados): ${euros(total)}   ·   Pendiente de cobro: ${euros(pendiente)}`), 12, yy + 8);
+  return P.fin();
+}
+/* Listado para el proveedor: unidades por prenda y talla, con foto, y la talla de cada prenda de cada equipación */
+async function pdfProveedor(lista, sub) {
+  const P = await pdfNuevo('Listado para el proveedor', sub);
+  const { doc, H } = P;
   const res = resumenProveedor(lista);
   const prendas = Object.keys(res).sort();
-  if (prendas.length) {
-    const fotos = await miniaturasPrendas(lista);
-    if (y + 40 > H - 20) { doc.addPage(); y = 23; }
-    doc.setFont('helvetica', 'bold'); doc.setFontSize(12); doc.setTextColor(20, 17, 10); doc.text('Resumen para el proveedor', 12, y + 18);
+  const nTotal = prendas.reduce((s, n) => s + res[n].total, 0);
+  const grupos = gruposEquipaciones(lista);
+  let y = 31;
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(12); doc.setTextColor(20, 17, 10);
+  doc.text(pdfTxt(`Prendas que hay que pedir: ${nTotal} ${nTotal === 1 ? 'unidad' : 'unidades'}`), 12, y + 2);
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(122, 115, 101);
+  doc.text(pdfTxt(grupos.length ? 'Por prenda y talla. Las equipaciones completas van desglosadas y sumadas a las prendas sueltas del mismo nombre.' : 'Por prenda y talla.'), 12, y + 7);
+  const fotos = await miniaturasPrendas(prendas);
+  const LADO = 20;   // la foto de cada prenda, en mm
+  const body = [];
+  prendas.forEach(n => {
+    const r = res[n];
+    const tallas = Object.keys(r.tallas).sort((a, b) => ordenTalla(a) - ordenTalla(b));
+    const alto = Math.max(7.5, (LADO + 3) / tallas.length);   // así la fila de la prenda deja sitio a la foto
+    const nota = r.equip ? `\n${r.equip === r.total ? 'De' : `${r.equip} de`} equipaciones completas` : '';
+    tallas.forEach((t, i) => {
+      const fila = [];
+      if (i === 0) {
+        fila.push({ content: '', rowSpan: tallas.length, foto: fotos[n] || '', styles: { fillColor: [255, 255, 255] } });
+        fila.push({ content: `${n}\n${r.total} ${r.total === 1 ? 'unidad' : 'unidades'} en total${nota}`, rowSpan: tallas.length, styles: { fontStyle: 'bold', valign: 'middle' } });
+      }
+      fila.push({ content: tallaCorta(t), styles: { minCellHeight: alto, valign: 'middle' } });
+      fila.push({ content: String(r.tallas[t]), styles: { minCellHeight: alto, valign: 'middle', halign: 'center', fontStyle: 'bold' } });
+      body.push(fila);
+    });
+  });
+  y = P.tabla({
+    startY: y + 11, tableWidth: 180, rowPageBreak: 'avoid',
+    head: [['Foto', 'Prenda', 'Talla', 'Unidades']],
+    body,
+    columnStyles: { 0: { cellWidth: LADO + 4 }, 1: { cellWidth: 100 }, 2: { cellWidth: 32 }, 3: { cellWidth: 24 } },
+    didDrawCell: h => {
+      if (h.section !== 'body' || h.column.index !== 0 || !h.cell.raw || !h.cell.raw.foto) return;
+      const lado = Math.min(LADO, h.cell.width - 3, h.cell.height - 3);
+      try { doc.addImage(h.cell.raw.foto, 'JPEG', h.cell.x + (h.cell.width - lado) / 2, h.cell.y + (h.cell.height - lado) / 2, lado, lado); } catch (e) { /* sin foto */ }
+    },
+  });
+  // cada equipación completa, con la talla de cada prenda, para preparar los paquetes
+  grupos.forEach(g => {
+    if (y + 40 > H - 14) { doc.addPage(); y = 23; }
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(12); doc.setTextColor(20, 17, 10);
+    doc.text(pdfTxt(`${g.nombre}: ${g.unidades} ${g.unidades === 1 ? 'equipación' : 'equipaciones'}`), 12, y + 12);
     doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(122, 115, 101);
-    doc.text('Unidades por prenda y talla, sin contar los pedidos cancelados.', 12, y + 23);
-    const LADO = 20;   // la foto de cada prenda, en mm
-    const body = [];
-    prendas.forEach(n => {
-      const tallas = Object.keys(res[n].tallas).sort((a, b) => ordenTalla(a) - ordenTalla(b));
-      const alto = Math.max(7.5, (LADO + 3) / tallas.length);   // así la fila de la prenda deja sitio a la foto
-      tallas.forEach((t, i) => {
-        const fila = [];
-        if (i === 0) {
-          fila.push({ content: '', rowSpan: tallas.length, foto: fotos[n] || '', styles: { fillColor: [255, 255, 255] } });
-          fila.push({ content: `${n}\n${res[n].total} ${res[n].total === 1 ? 'unidad' : 'unidades'} en total`, rowSpan: tallas.length, styles: { fontStyle: 'bold', valign: 'middle' } });
-        }
-        fila.push({ content: /^[uú]nica$/i.test(t) ? 'Única' : t, styles: { minCellHeight: alto, valign: 'middle' } });
-        fila.push({ content: String(res[n].tallas[t]), styles: { minCellHeight: alto, valign: 'middle', halign: 'center', fontStyle: 'bold' } });
-        body.push(fila);
-      });
+    doc.text(pdfTxt('La talla de cada prenda de cada equipación, para preparar los paquetes.'), 12, y + 17);
+    y = P.tabla({
+      startY: y + 20, rowPageBreak: 'avoid',
+      head: [['Pedido', 'Deportista', 'Uds.', ...g.prendas]],
+      body: g.filas.map(e => [e.pedido, e.deportista, String(e.cantidad), ...g.prendas.map(n => tallaDeParte(e, n))]),
+      columnStyles: Object.assign({ 0: { cellWidth: 18 }, 1: { cellWidth: 48, fontStyle: 'bold' }, 2: { cellWidth: 13, halign: 'center' } },
+        Object.fromEntries(g.prendas.map((_, i) => [i + 3, { halign: 'center', fontStyle: 'bold' }]))),
     });
-    P.tabla({
-      startY: y + 26, tableWidth: 170, rowPageBreak: 'avoid',
-      head: [['Foto', 'Prenda', 'Talla', 'Unidades']],
-      body,
-      columnStyles: { 0: { cellWidth: LADO + 4 }, 1: { cellWidth: 92 }, 2: { cellWidth: 30 }, 3: { cellWidth: 24 } },
-      didDrawCell: h => {
-        if (h.section !== 'body' || h.column.index !== 0 || !h.cell.raw || !h.cell.raw.foto) return;
-        const lado = Math.min(LADO, h.cell.width - 3, h.cell.height - 3);
-        try { doc.addImage(h.cell.raw.foto, 'JPEG', h.cell.x + (h.cell.width - lado) / 2, h.cell.y + (h.cell.height - lado) / 2, lado, lado); } catch (e) { /* sin foto */ }
-      },
-    });
-  }
+  });
   return P.fin();
 }
 
@@ -4730,7 +4928,7 @@ const ACT = {
   'visor-mover': t => visor.mover(Number(t.dataset.d)),
   'zoom': (t, e) => visor.zoom(t, e),
   'gal-mover': t => { const tr = $('#gal-track', el.panel); if (tr) tr.scrollBy({ left: Number(t.dataset.d) * tr.clientWidth, behavior: 'smooth' }); },
-  'talla': t => { S.sel.talla = t.dataset.talla; actualizarSel(); },
+  'talla': t => { S.sel.talla = t.dataset.talla; if (S.sel.partes) S.sel.partes = S.sel.partes.map(() => S.sel.talla); actualizarSel(); },
   'menos': () => { S.sel.cantidad = Math.max(1, S.sel.cantidad - 1); actualizarSel(); },
   'mas': () => { S.sel.cantidad = Math.min(10, S.sel.cantidad + 1); actualizarSel(); },
   'anadir': () => anadir(),
@@ -4801,7 +4999,7 @@ const ACT = {
     const botones = [...f.querySelectorAll('.exp-btn')];
     err.hidden = true; botones.forEach(b => { b.disabled = true; }); t.classList.add('cargando');
     try {
-      const { r, archivo } = await exportar(f.dataset.tab, f.elements.que.value, t.dataset.formato);
+      const { r, archivo } = await exportar(f.dataset.tab, f.elements.que.value, t.dataset.formato, f.dataset.listado || '');
       if (r === 'ok') { sheet.close(); toast(`Listo: ${archivo}`); }
     } catch (e) {
       err.textContent = (e && e.message) || 'No se ha podido exportar.'; err.hidden = false;
@@ -4845,6 +5043,8 @@ function onSubmit(e) {
 async function onChange(e) {
   const t = e.target;
   if (t.closest && t.closest('#f-ins')) { cambioFicha(t); return; }
+  if (t.dataset.change === 'parte') { if (S.sel && S.sel.partes) { S.sel.partes[Number(t.dataset.i)] = t.value; actualizarSel(); } return; }
+  if (t.dataset.change === 'exp-listado') { const f = $('#f-exportar'); if (f) { f.dataset.listado = t.value; S.admin.listadoP = t.value; contarExportar(f); } return; }
   if (t.dataset.change === 'dep-anio') { S.dep.anio = t.value; pintarListaDep(); return; }
   if (t.dataset.change === 'dep-orden') { S.dep.orden = t.value; pintarListaDep(); return; }
   if (t.dataset.change === 'dep-nivel-sel') { const o = $('#d-nivel-otro'); if (o) { o.hidden = t.value !== '__otro'; if (!o.hidden) o.focus(); } return; }
