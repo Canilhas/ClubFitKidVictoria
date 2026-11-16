@@ -2077,7 +2077,7 @@ const CONFIG = {
 /* ================================================================= */
 
 const BUILD = window.__CLUB_BUILD__ === 'artifact' ? 'artifact' : 'web';
-const VERSION_APP = '07f2e580dc4e';   // la pone build.py en cada versión
+const VERSION_APP = 'd849cd82c1b3';   // la pone build.py en cada versión
 /* Lista real de deportistas: solo la recibe la vista previa privada al compilar (nunca la versión pública de GitHub) */
 const DEPORTISTAS_CLUB = null;
 const DEMO = !CONFIG.API_URL;
@@ -3523,10 +3523,10 @@ function conectarGaleria() {
 function htmlProducto(p) {
   const s = S.sel;
   const sizes = p.tallas.map(t => `<button class="size" type="button" data-act="talla" data-talla="${esc(t)}" aria-pressed="${s.talla === t}">${esc(t)}</button>`).join('');
-  // equipación completa: además de la talla, la de cada prenda (por si alguna la necesitan de otra talla)
+  // equipación completa: solo la talla de cada prenda (sin la talla general)
   const inc = p.tallas.length > 1 ? incluyeDe(p) : [];
   const porPrenda = inc.length ? `<div class="field partes-field"><span class="label" id="lbl-partes">Talla de cada prenda</span>
-      <p class="meta small">Al elegir la talla se pone en todas las prendas. Si alguna la necesitáis de otra talla, cámbiala aquí.</p>
+      <p class="meta small">Elige la talla de cada prenda de la equipación.</p>
       <ul class="partes-sel" aria-labelledby="lbl-partes">${inc.map((n, i) => {
         const pr = prendaSuelta(n), f = pr && fotosDe(pr)[0];
         return `<li class="parte"><span class="inc-foto">${f ? `<img src="${esc(f)}" alt="" loading="lazy">` : ICON.shirt}</span><label class="parte-n" for="pt-${i}">${conMarca(sinMarca(n))}</label>
@@ -3534,8 +3534,7 @@ function htmlProducto(p) {
       }).join('')}</ul></div>` : '';
   return `<div class="sheet-head"><h2 class="h2" id="sheet-title" tabindex="-1">${conMarca(p.nombre)}</h2>${btnCerrar}</div>
     ${galeria(p)}
-    <div class="field"><span class="label" id="lbl-talla">${inc.length ? 'Talla de la equipación' : 'Talla'}</span><div class="sizes" role="group" aria-labelledby="lbl-talla">${sizes}</div></div>
-    ${porPrenda}
+    ${inc.length ? porPrenda : `<div class="field"><span class="label" id="lbl-talla">Talla</span><div class="sizes" role="group" aria-labelledby="lbl-talla">${sizes}</div></div>`}
     <div class="field"><span class="label" id="lbl-cant">Cantidad</span>
       <div class="stepper" role="group" aria-labelledby="lbl-cant"><button type="button" data-act="menos" aria-label="Quitar una unidad">−</button><output id="sel-cant">${s.cantidad}</output><button type="button" data-act="mas" aria-label="Añadir una unidad">+</button></div></div>
     <p class="err" id="p-sel-err" role="alert" hidden></p>
@@ -3549,7 +3548,8 @@ function actualizarSel() {
   el.panel.querySelectorAll('.parte-t').forEach(x => { x.value = (S.sel.partes || [])[Number(x.dataset.i)] || ''; });
   const o = $('#sel-cant', el.panel); if (o) o.textContent = S.sel.cantidad;
   const b = $('#btn-anadir', el.panel); if (b) b.textContent = `Añadir al pedido, ${euros(p.precio * S.sel.cantidad)}`;
-  const e = $('#p-sel-err', el.panel); if (e && S.sel.talla && !(S.sel.partes || []).some(t => !t)) e.hidden = true;
+  const listo = (S.sel.partes || []).length && p.tallas.length > 1 ? !S.sel.partes.some(t => !t) : !!S.sel.talla;
+  const e = $('#p-sel-err', el.panel); if (e && listo) e.hidden = true;
 }
 function anadir() {
   const p = producto(S.sel.id);
@@ -3557,9 +3557,12 @@ function anadir() {
   const inc = incluyeDe(p);
   const error = m => { const e = $('#p-sel-err', el.panel); e.textContent = m; e.hidden = false; };
   const elegidas = S.sel.partes || [];
-  if (inc.length && p.tallas.length > 1 && elegidas.some(t => !t)) return error(S.sel.talla ? 'Elige la talla de cada prenda.' : 'Elige la talla.');
-  // la talla de la equipación: la elegida arriba o, si solo se eligieron por prenda, la que más se repite
-  const talla = S.sel.talla || (inc.length ? masRepetida(elegidas) : '');
+  if (inc.length && p.tallas.length > 1 && elegidas.some(t => !t)) {
+    const falta = inc.filter((_, i) => !elegidas[i]).map(sinMarca);
+    return error(falta.length === inc.length ? 'Elige la talla de cada prenda.' : `Falta la talla de: ${falta.join(', ')}.`);
+  }
+  // la talla de la línea (la que más se repite entre las prendas): así la entienden también las versiones anteriores
+  const talla = inc.length && p.tallas.length > 1 ? masRepetida(elegidas) : S.sel.talla;
   if (!talla) return error('Elige una talla.');
   const nueva = { id: p.id, talla, cantidad: S.sel.cantidad };
   if (inc.length) nueva.partes = inc.map((nombre, i) => ({ nombre, talla: p.tallas.length > 1 ? elegidas[i] : talla }));
