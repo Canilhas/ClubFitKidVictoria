@@ -1673,6 +1673,25 @@ button.info-item:hover .info-ir { border-color: #14110A; background: #14110A; co
 .s-pagado { background: var(--gold-soft); color: var(--gold); }
 .s-entregado { background: var(--ok-soft); color: var(--ok); }
 .s-cancelado, .s-cancelada { background: var(--bad-soft); color: var(--bad); }
+.s-varios { background: var(--surface-3); color: var(--ink); }
+/* panel · pedidos: cada prenda con su estado */
+.order-lines.adm { gap: 0; }
+.order-lines.adm li.ol-item { display: grid; justify-content: stretch; gap: 8px; padding-block: 10px; border-top: 1px solid var(--line); }
+.order-lines.adm li.ol-item:first-child { border-top: 0; padding-top: 4px; }
+.ol-fila { display: flex; justify-content: space-between; gap: 12px; }
+.ol-fila > span:first-child { min-width: 0; }
+.ol-precio { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.est-sel { justify-self: start; min-height: 34px; padding: 4px 36px 4px 14px; border-color: transparent; font-size: var(--fs-xs); font-weight: 800; }
+.est-sel[data-estado="Pendiente"] { background-color: var(--warn-soft); color: var(--warn); }
+.est-sel[data-estado="Pagado"] { background-color: var(--gold-soft); color: var(--gold); }
+.est-sel[data-estado="Entregado"] { background-color: var(--ok-soft); color: var(--ok); }
+.est-sel[data-estado="Cancelado"] { background-color: var(--bad-soft); color: var(--bad); }
+.est-sel option { background: var(--surface); color: var(--ink); }
+.ol-item.anulada .ol-fila { color: var(--muted); text-decoration: line-through; text-decoration-color: rgba(163, 159, 149, .6); }
+.ol-item.anulada .ol-partes { text-decoration: none; }
+.ol-item.fuera { opacity: .45; }
+.ol-item.fuera:focus-within { opacity: 1; }
+.est-todo { font-weight: 700; }
 .summary { display: grid; gap: 10px; padding: 20px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); }
 .sum-list { display: grid; }
 .sum-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; padding-block: 12px; border-top: 1px solid var(--line); }
@@ -2077,7 +2096,7 @@ const CONFIG = {
 /* ================================================================= */
 
 const BUILD = window.__CLUB_BUILD__ === 'artifact' ? 'artifact' : 'web';
-const VERSION_APP = 'd849cd82c1b3';   // la pone build.py en cada versión
+const VERSION_APP = 'f400a83758c3';   // la pone build.py en cada versión
 /* Lista real de deportistas: solo la recibe la vista previa privada al compilar (nunca la versión pública de GitHub) */
 const DEPORTISTAS_CLUB = null;
 const DEMO = !CONFIG.API_URL;
@@ -2485,11 +2504,16 @@ const Demo = (() => {
       r.pago = x.pago === 'Pagado' ? 'Pagado' : 'Pendiente'; guardar();
       return espera({ ok: true, data: { id: r.id, pago: r.pago } }, 250);
     }
-    if (op === 'estadoPedido') {
+    if (op === 'estadoPedido' || op === 'estadoLinea') {
       const p = base.pedidos.find(z => z.id === x.id);
       if (!p) return espera({ ok: false, error: 'No encuentro ese pedido.' });
-      p.estado = x.estado; guardar();
-      return espera({ ok: true, data: { id: p.id, estado: p.estado } });
+      if (!ESTADOS_PEDIDO.includes(x.estado)) return espera({ ok: false, error: 'Estado no válido.' });
+      (p.lineas || []).forEach(l => { l.estado = estadoL(l, p); });
+      if (op === 'estadoPedido') (p.lineas || []).forEach(l => { l.estado = x.estado; });
+      else if (p.lineas[x.linea]) p.lineas[x.linea].estado = x.estado;
+      else return espera({ ok: false, error: 'No encuentro esa prenda del pedido. Actualiza la lista.' });
+      p.estado = estadoResumen(p); guardar();
+      return espera({ ok: true, data: { id: p.id, estado: p.estado, lineas: p.lineas } });
     }
     if (op === 'probarAvisos') return espera({ ok: true, data: { resultados: [['WhatsApp Administrador 1'], ['WhatsApp Administrador 2'], ['Email del club']].map(([canal]) => ({ canal, ok: true, detalle: 'Simulado: en la demo no se envía nada.' })) } }, 500);
     if (op === 'deportistas') { if (!base.deportistas || base.depOrigen !== ORIGEN_DEP) { base.deportistas = sembrarDeportistas(); base.depOrigen = ORIGEN_DEP; guardar(); } return espera({ ok: true, data: { deportistas: base.deportistas } }); }
@@ -3954,6 +3978,10 @@ function ponerDatosAdmin(d) {
   S.admin.fresco = true;
   try { sess.set('club-admin-datos', JSON.stringify(d)); } catch (e) { /* sin almacenamiento */ }
 }
+/* tras un cambio hecho en el panel (estado de una prenda…), la copia de la sesión también se actualiza */
+function guardarDatosAdmin() {
+  try { sess.set('club-admin-datos', JSON.stringify(Object.assign({}, S.admin.data, Array.isArray(S.dep.lista) ? { deportistas: S.dep.lista } : {}))); } catch (e) { /* sin almacenamiento */ }
+}
 async function cargarAdmin() {
   if (S.admin.cargando) return;
   S.admin.cargando = true; S.admin.error = '';
@@ -4091,7 +4119,7 @@ function resumenProveedor(pedidos) {
     r.total += n; r.tallas[talla] = (r.tallas[talla] || 0) + n;
     if (deEquip) r.equip += n;
   };
-  pedidos.filter(p => p.estado !== 'Cancelado').forEach(p => (p.lineas || []).forEach(l => {
+  pedidos.forEach(p => (p.lineas || []).filter(l => estadoL(l, p) !== 'Cancelado').forEach(l => {
     const partes = partesDe(l);
     if (!partes.length) sumar(l.nombre, l.talla, Number(l.cantidad) || 0, false);
     else partes.forEach(x => sumar(nombrePrenda(x.nombre), x.talla, Number(l.cantidad) || 0, true));
@@ -4101,7 +4129,7 @@ function resumenProveedor(pedidos) {
 /* Cada equipación completa pedida, con la talla de cada prenda (para preparar los paquetes) */
 function equipacionesPedidas(pedidos) {
   const out = [];
-  pedidos.filter(p => p.estado !== 'Cancelado').forEach(p => (p.lineas || []).forEach(l => {
+  pedidos.forEach(p => (p.lineas || []).filter(l => estadoL(l, p) !== 'Cancelado').forEach(l => {
     const partes = partesDe(l);
     if (partes.length) out.push({ pedido: p.id, deportista: p.nombre, equipacion: l.nombre, cantidad: Number(l.cantidad) || 0, partes });
   }));
@@ -4119,35 +4147,79 @@ function gruposEquipaciones(pedidos) {
 }
 const tallaDeParte = (e, prenda) => { const q = e.partes.find(z => sinMarca(z.nombre) === prenda); return q ? tallaCorta(q.talla) : ''; };
 const pedidosOrdenados = d => d.pedidos.slice().sort((a, b) => a.id < b.id ? 1 : -1);
-const pedidosDe = (peds, f) => peds.filter(p => f === 'todos' || p.estado.toLowerCase() === f);
+/* ---------- estado de cada prenda del pedido (pagada, entregada…) ---------- */
+// las prendas sin estado propio (pedidos anteriores) llevan el del pedido
+const estadoL = (l, p) => (ESTADOS_PEDIDO.includes(l.estado) ? l.estado : (p.estado || 'Pendiente'));
+const PASO_ESTADO = { Pendiente: 0, Pagado: 1, Entregado: 2 };
+/** Estado del pedido según sus prendas: si todas van igual, ese; si no, el menos avanzado de las no canceladas (lo que queda por hacer) */
+function estadoResumen(p) {
+  const es = (p.lineas || []).map(l => estadoL(l, p));
+  if (!es.length) return p.estado || 'Pendiente';
+  const vivos = es.filter(e => e !== 'Cancelado');
+  if (!vivos.length) return 'Cancelado';
+  return vivos.reduce((m, e) => (PASO_ESTADO[e] < PASO_ESTADO[m] ? e : m), vivos[0]);
+}
+const estadosDistintos = p => new Set((p.lineas || []).map(l => estadoL(l, p))).size > 1;
+const estadoTxt = p => (estadosDistintos(p) ? 'Varios' : estadoResumen(p));
+const importeLinea = l => Number(l.precio || 0) * Number(l.cantidad || 0);
+const importeVivo = p => ((p.lineas || []).length ? p.lineas.filter(l => estadoL(l, p) !== 'Cancelado').reduce((s, l) => s + importeLinea(l), 0) : (p.estado === 'Cancelado' ? 0 : Number(p.total || 0)));
+const importePendiente = p => ((p.lineas || []).length ? p.lineas.filter(l => estadoL(l, p) === 'Pendiente').reduce((s, l) => s + importeLinea(l), 0) : (p.estado === 'Pendiente' ? Number(p.total || 0) : 0));
+const tieneEstado = (p, f) => ((p.lineas || []).length ? p.lineas.some(l => estadoL(l, p).toLowerCase() === f) : String(p.estado).toLowerCase() === f);
+// un pedido sale en «Pagados» si tiene alguna prenda pagada (y así con cada estado)
+const pedidosDe = (peds, f) => peds.filter(p => f === 'todos' || tieneEstado(p, f));
+/** Copia del pedido para exportar: con cada prenda y su estado; si se filtra por estado, solo las prendas de ese estado */
+function copiaExportar(p, f) {
+  const lineas = (p.lineas || []).map(l => Object.assign({}, l, { estado: estadoL(l, p) })).filter(l => f === 'todos' || l.estado.toLowerCase() === f);
+  const c = Object.assign({}, p, { lineas });
+  if (lineas.length) c.total = lineas.reduce((s, l) => s + importeLinea(l), 0);
+  c.estado = estadoResumen(c);
+  return c;
+}
 function vAdminPedidos() {
   const d = S.admin.data;
   const peds = pedidosOrdenados(d);
-  const vivos = peds.filter(p => p.estado !== 'Cancelado');
+  const vivos = peds.filter(p => estadoResumen(p) !== 'Cancelado');
   const res = resumenProveedor(peds);
-  const importe = vivos.reduce((s, p) => s + Number(p.total || 0), 0);
-  const pendiente = vivos.filter(p => p.estado === 'Pendiente').reduce((s, p) => s + Number(p.total || 0), 0);
+  const importe = peds.reduce((s, p) => s + importeVivo(p), 0);
+  const pendiente = peds.reduce((s, p) => s + importePendiente(p), 0);
   const filas = Object.keys(res).sort().map(n => {
     const tallas = Object.keys(res[n].tallas).sort((a, b) => ordenTalla(a) - ordenTalla(b));
     const eq = res[n].equip ? `<span class="sum-equip">${res[n].equip === res[n].total ? 'De' : `${res[n].equip} de`} equipaciones completas</span>` : '';
     return `<li class="sum-row"><span class="sum-name">${esc(n)}${eq}</span><span class="sum-total">${res[n].total} ${res[n].total === 1 ? 'ud.' : 'uds.'}</span><span class="sum-sizes">${tallas.map(t => `<span class="chip">${/^[uú]nica$/i.test(t) ? 'Única' : esc(t)} <b>×${res[n].tallas[t]}</b></span>`).join('')}</span></li>`;
   }).join('');
   const nEquip = equipacionesPedidas(peds).reduce((s, e) => s + e.cantidad, 0);
-  const cuenta = f => f === 'todos' ? peds.length : peds.filter(p => p.estado.toLowerCase() === f).length;
+  const cuenta = f => pedidosDe(peds, f).length;
   const seg = [['todos', 'Todos'], ['pendiente', 'Pendientes'], ['pagado', 'Pagados'], ['entregado', 'Entregados'], ['cancelado', 'Cancelados']]
     .map(([id, t]) => `<button type="button" data-act="filtro-p" data-f="${id}" aria-pressed="${S.admin.filtroP === id}">${t}<span class="count">${cuenta(id)}</span></button>`).join('');
+  const fp = S.admin.filtroP;
+  const notaFiltro = fp !== 'todos' ? `<p class="meta">Pedidos con alguna prenda en «${esc((QUE_PEDIDOS.find(x => x[0] === fp) || ['', fp])[1].toLowerCase())}». Las demás prendas del pedido se ven más apagadas.</p>` : '';
   const lista = pedidosDe(peds, S.admin.filtroP);
+  const f = S.admin.filtroP;
   const cards = lista.map(p => {
     const msg = `Hola, te escribimos de ${CONFIG.CLUB} por tu pedido de ropa ${p.id}.`;
+    const ls = p.lineas || [];
+    const varios = estadosDistintos(p), est = estadoResumen(p);
+    const chip = varios ? '<span class="status s-varios">Varios estados</span>' : `<span class="status s-${esc(est.toLowerCase())}">${esc(est)}</span>`;
+    // cada prenda con su estado; con un filtro puesto, las de otro estado se ven más apagadas
+    const lineas = ls.map((l, i) => {
+      const e = estadoL(l, p);
+      const fuera = f !== 'todos' && e.toLowerCase() !== f;
+      return `<li class="ol-item${fuera ? ' fuera' : ''}${e === 'Cancelado' ? ' anulada' : ''}">
+        <div class="ol-fila"><span>${esc(l.nombre)}, ${tallaLinea(l)} ×${l.cantidad}${partesHtml(l)}</span><span class="ol-precio">${euros(importeLinea(l))}</span></div>
+        <label class="sr-only" for="st-${esc(p.id)}-${i}">Estado de ${esc(l.nombre)} (pedido ${esc(p.id)})</label>
+        <select class="input input-sm select est-sel" id="st-${esc(p.id)}-${i}" data-change="estado-linea" data-id="${esc(p.id)}" data-i="${i}" data-estado="${esc(e)}">${ESTADOS_PEDIDO.map(s => `<option${s === e ? ' selected' : ''}>${s}</option>`).join('')}</select></li>`;
+    }).join('');
+    const total = importeVivo(p), hayAnuladas = ls.some(l => estadoL(l, p) === 'Cancelado') && est !== 'Cancelado';
+    const todo = ls.length > 1 ? `<label class="sr-only" for="st-${esc(p.id)}">Marcar todo el pedido ${esc(p.id)}</label>
+        <select class="input input-sm select est-todo" id="st-${esc(p.id)}" data-change="estado" data-id="${esc(p.id)}"><option value="">Marcar todo como…</option>${ESTADOS_PEDIDO.map(s => `<option value="${s}">${s}</option>`).join('')}</select>` : '';
     return `<article class="order">
-      <div class="order-top"><span class="ref">${esc(p.id)}</span><span class="status s-${esc(p.estado.toLowerCase())}">${esc(p.estado)}</span><span class="meta small">${esc(p.creado || '')}</span></div>
+      <div class="order-top"><span class="ref">${esc(p.id)}</span>${chip}<span class="meta small">${esc(p.creado || '')}</span></div>
       <p class="who">${esc(p.nombre)}</p>
       <p class="meta"><span class="sel">${esc(p.telefono)}</span>${p.email ? `, <span class="sel">${esc(p.email)}</span>` : ''}</p>
-      <ul class="order-lines">${(p.lineas || []).map(l => `<li><span>${esc(l.nombre)}, ${tallaLinea(l)} ×${l.cantidad}${partesHtml(l)}</span><span>${euros(l.precio * l.cantidad)}</span></li>`).join('')}</ul>
-      <p class="total-row total-sm"><span>Total</span><b>${euros(Number(p.total || 0))}</b></p>
+      <ul class="order-lines adm">${lineas}</ul>
+      <p class="total-row total-sm"><span>Total${hayAnuladas ? ' <small class="meta">(sin lo cancelado)</small>' : ''}</span><b>${euros(est === 'Cancelado' ? Number(p.total || 0) : total)}</b></p>
       ${p.observaciones ? `<p class="note">${esc(p.observaciones)}</p>` : ''}
-      <div class="actions"><label class="sr-only" for="st-${esc(p.id)}">Estado del pedido ${esc(p.id)}</label>
-        <select class="input input-sm select" id="st-${esc(p.id)}" data-change="estado" data-id="${esc(p.id)}">${ESTADOS_PEDIDO.map(s => `<option${s === p.estado ? ' selected' : ''}>${s}</option>`).join('')}</select>
+      <div class="actions">${todo}
         <a class="btn btn-ghost btn-sm" href="${waUrl(p.telefono, msg)}" target="_blank" rel="noopener">${ICON.chat}<span>WhatsApp</span></a></div>
     </article>`;
   }).join('');
@@ -4156,6 +4228,7 @@ function vAdminPedidos() {
       ${botonesCabecera_()}</header>
     ${filas ? `<section class="summary" aria-labelledby="sum-h"><h2 class="h2" id="sum-h">Resumen para el proveedor</h2><p class="meta">Unidades por prenda y talla, sin contar pedidos cancelados.${nEquip ? ` Las ${nEquip === 1 ? 'equipación completa se cuenta' : `${nEquip} equipaciones completas se cuentan`} por prendas.` : ''}</p><ul class="sum-list">${filas}</ul></section>` : ''}
     <div class="toolbar"><div class="seg" role="group" aria-label="Filtrar pedidos">${seg}</div></div>
+    ${notaFiltro}
     <div class="orders">${cards || '<div class="empty"><p>No hay pedidos en esta lista.</p></div>'}</div>
   </div>`;
 }
@@ -4363,7 +4436,8 @@ const MIME_XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.s
 function datosExportar(tab, que) {
   const d = S.admin.data;
   if (tab === 'pedidos') {
-    const lista = pedidosDe(pedidosOrdenados(d), que).slice().reverse();   // del más antiguo al más nuevo
+    // del más antiguo al más nuevo; con un filtro de estado, solo las prendas de ese estado
+    const lista = pedidosDe(pedidosOrdenados(d), que).slice().reverse().map(p => copiaExportar(p, que));
     return { lista, nombre: (QUE_PEDIDOS.find(x => x[0] === que) || ['', 'Todos'])[1] };
   }
   const q = S.admin.q.trim();
@@ -4379,7 +4453,9 @@ const LISTADOS_PEDIDOS = [
 ];
 const listadoP = () => (S.admin.listadoP === 'pedidos' ? 'pedidos' : 'proveedor');
 // en el listado del proveedor no cuentan los pedidos cancelados
-const cuentaExportar = (tab, que, listado) => { const l = datosExportar(tab, que).lista; return tab === 'pedidos' && listado === 'proveedor' ? l.filter(p => p.estado !== 'Cancelado').length : l.length; };
+const sinCanceladas = p => Object.assign({}, p, { lineas: (p.lineas || []).filter(l => l.estado !== 'Cancelado') });
+const paraProveedor = lista => lista.map(sinCanceladas).filter(p => p.lineas.length);
+const cuentaExportar = (tab, que, listado) => { const l = datosExportar(tab, que).lista; return tab === 'pedidos' && listado === 'proveedor' ? paraProveedor(l).length : l.length; };
 function contarExportar(f) {
   f.querySelectorAll('.exp-op[data-que]').forEach(o => { const c = o.querySelector('.count'); if (c) c.textContent = cuentaExportar(f.dataset.tab, o.dataset.que, f.dataset.listado); });
   const sel = f.querySelector('input[name="que"]:checked');
@@ -4419,12 +4495,12 @@ function hojaExportar() {
 async function exportar(tab, que, formato, listado) {
   let { lista, nombre, q } = datosExportar(tab, que);
   const prov = tab === 'pedidos' && listado === 'proveedor';
-  if (prov) lista = lista.filter(p => p.estado !== 'Cancelado');
+  if (prov) lista = paraProveedor(lista);
   if (!lista.length) throw new Error(prov ? `No hay pedidos para el proveedor en «${nombre}».` : `No hay ${tab} en «${nombre}».`);
   const ahora = new Date();
   const cuando = `exportado el ${pad(ahora.getDate())}/${pad(ahora.getMonth() + 1)}/${ahora.getFullYear()} a las ${pad(ahora.getHours())}:${pad(ahora.getMinutes())}`;
   const cuenta = `${lista.length} ${tab === 'pedidos' ? (lista.length === 1 ? 'pedido' : 'pedidos') : (lista.length === 1 ? 'reserva' : 'reservas')}`;
-  const sub = `${prov ? 'Pedidos: ' : ''}${nombre}${q ? ` («${q}»)` : ''}${prov ? ' (sin cancelados)' : ''} · ${cuenta} · ${cuando}`;
+  const sub = `${prov ? 'Pedidos: ' : ''}${nombre}${q ? ` («${q}»)` : ''}${prov ? ' (sin cancelados)' : tab === 'pedidos' && que !== 'todos' ? ' (solo las prendas en ese estado)' : ''} · ${cuenta} · ${cuando}`;
   const archivo = `${prov ? 'proveedor' : tab}-${sinTildes(nombre)}-${ymd(ahora)}.${formato}`;
   const datos = formato === 'pdf'
     ? (prov ? await pdfProveedor(lista, sub) : tab === 'pedidos' ? await pdfPedidos(lista, sub) : await pdfReservas(lista, sub))
@@ -4599,7 +4675,7 @@ const Excel = (() => {
 })();
 
 const diaCorto = f => cap(DIAS[diaSemana(f)].slice(0, 3));
-const lineasTxt = p => (p.lineas || []).map(l => [`${l.nombre} · ${tallaLinea(l)} ×${l.cantidad}`, ...partesLinea(l).map(x => `   – ${x}`)].join('\n')).join('\n');
+const lineasTxt = p => { const varios = estadosDistintos(p); return (p.lineas || []).map(l => [`${l.nombre} · ${tallaLinea(l)} ×${l.cantidad}${varios ? ` · ${estadoL(l, p)}` : ''}`, ...partesLinea(l).map(x => `   – ${x}`)].join('\n')).join('\n'); };
 const unidades_ = p => (p.lineas || []).reduce((s, l) => s + Number(l.cantidad || 0), 0);
 function excelReservas(lista, sub) {
   return Excel.libro([{
@@ -4612,13 +4688,13 @@ function excelReservas(lista, sub) {
 function excelPedidos(lista, sub) {
   const prendas = [];
   lista.forEach(p => (p.lineas || []).forEach(l => {
-    prendas.push([p.id, p.creado, p.nombre, l.nombre, '', partesDe(l).length && tallaLinea(l) !== tallaTxt(l.talla) ? 'Por prenda' : tallaCorta(l.talla), l.cantidad, l.precio, l.precio * l.cantidad, p.estado]);
-    partesDe(l).forEach(x => prendas.push([p.id, p.creado, p.nombre, `   ${sinMarca(x.nombre)}`, l.nombre, tallaCorta(x.talla), l.cantidad, '', '', p.estado]));
+    prendas.push([p.id, p.creado, p.nombre, l.nombre, '', partesDe(l).length && tallaLinea(l) !== tallaTxt(l.talla) ? 'Por prenda' : tallaCorta(l.talla), l.cantidad, l.precio, l.precio * l.cantidad, estadoL(l, p)]);
+    partesDe(l).forEach(x => prendas.push([p.id, p.creado, p.nombre, `   ${sinMarca(x.nombre)}`, l.nombre, tallaCorta(x.talla), l.cantidad, '', '', estadoL(l, p)]));
   }));
   return Excel.libro([
     { nombre: 'Pedidos', titulo: `Pedidos de ropa · ${CONFIG.CLUB}`, subtitulo: sub,
       columnas: [{ titulo: 'Referencia', ancho: 12 }, { titulo: 'Hecho el', ancho: 17 }, { titulo: 'Deportista', ancho: 26 }, { titulo: 'Teléfono', ancho: 16 }, { titulo: 'Email', ancho: 26 }, { titulo: 'Prendas', ancho: 48, tipo: 'largo' }, { titulo: 'Unidades', ancho: 10, tipo: 'num' }, { titulo: 'Total', ancho: 12, tipo: 'euros' }, { titulo: 'Estado', ancho: 12 }, { titulo: 'Observaciones', ancho: 36, tipo: 'largo' }],
-      filas: lista.map(p => [p.id, p.creado, p.nombre, p.telefono, p.email, lineasTxt(p), unidades_(p), Number(p.total || 0), p.estado, p.observaciones]),
+      filas: lista.map(p => [p.id, p.creado, p.nombre, p.telefono, p.email, lineasTxt(p), unidades_(p), Number(p.total || 0), estadoTxt(p), p.observaciones]),
       totales: [6, 7] },
     { nombre: 'Prendas', titulo: `Prendas de cada pedido, una por fila · ${CONFIG.CLUB}`, subtitulo: `${sub} · las prendas de cada equipación completa van debajo, con su talla`,
       columnas: [{ titulo: 'Pedido', ancho: 12 }, { titulo: 'Hecho el', ancho: 17 }, { titulo: 'Deportista', ancho: 26 }, { titulo: 'Prenda', ancho: 28 }, { titulo: 'Dentro de', ancho: 22 }, { titulo: 'Talla', ancho: 11 }, { titulo: 'Cantidad', ancho: 10, tipo: 'num' }, { titulo: 'Precio', ancho: 11, tipo: 'euros' }, { titulo: 'Importe', ancho: 11, tipo: 'euros' }, { titulo: 'Estado', ancho: 12 }],
@@ -4773,14 +4849,13 @@ async function miniaturasPrendas(nombres) {
 /* Listado por pedidos: cada pedido con sus prendas (las de la equipación completa, con la talla de cada una) */
 async function pdfPedidos(lista, sub) {
   const P = await pdfNuevo('Pedidos de ropa', sub);
-  const vivos = lista.filter(p => p.estado !== 'Cancelado');
-  const total = vivos.reduce((s, p) => s + Number(p.total || 0), 0);
-  const pendiente = vivos.filter(p => p.estado === 'Pendiente').reduce((s, p) => s + Number(p.total || 0), 0);
+  const total = lista.reduce((s, p) => s + importeVivo(p), 0);
+  const pendiente = lista.reduce((s, p) => s + importePendiente(p), 0);
   const y = P.tabla({
     head: [['Ref.', 'Hecho el', 'Deportista', 'Teléfono', 'Prendas', 'Total', 'Estado']],
-    body: lista.map(p => [p.id, p.creado || '', p.nombre, p.telefono, lineasTxt(p) + (p.observaciones ? `\nObs.: ${p.observaciones}` : ''), euros(Number(p.total || 0)), p.estado]),
+    body: lista.map(p => [p.id, p.creado || '', p.nombre, p.telefono, lineasTxt(p) + (p.observaciones ? `\nObs.: ${p.observaciones}` : ''), euros(Number(p.total || 0)), estadoTxt(p)]),
     columnStyles: { 0: { cellWidth: 17 }, 1: { cellWidth: 31 }, 2: { cellWidth: 44, fontStyle: 'bold' }, 3: { cellWidth: 28 }, 4: { cellWidth: 'auto' }, 5: { cellWidth: 20, halign: 'right', fontStyle: 'bold' }, 6: { cellWidth: 22 } },
-    didParseCell: h => { if (h.section === 'body' && lista[h.row.index] && lista[h.row.index].estado === 'Cancelado') { h.cell.styles.textColor = [150, 143, 130]; h.cell.styles.fontStyle = 'italic'; } },
+    didParseCell: h => { if (h.section === 'body' && lista[h.row.index] && estadoResumen(lista[h.row.index]) === 'Cancelado') { h.cell.styles.textColor = [150, 143, 130]; h.cell.styles.fontStyle = 'italic'; } },
   });
   const { doc, H } = P;
   let yy = y;
@@ -5051,15 +5126,35 @@ async function onChange(e) {
   if (t.dataset.change === 'dep-anio') { S.dep.anio = t.value; pintarListaDep(); return; }
   if (t.dataset.change === 'dep-orden') { S.dep.orden = t.value; pintarListaDep(); return; }
   if (t.dataset.change === 'dep-nivel-sel') { const o = $('#d-nivel-otro'); if (o) { o.hidden = t.value !== '__otro'; if (!o.hidden) o.focus(); } return; }
-  if (t.dataset.change === 'estado') {
+  if (t.dataset.change === 'estado') {   // todas las prendas del pedido
     const id = t.dataset.id, estado = t.value;
+    if (!estado) return;
     t.disabled = true;
     const r = await API.admin('estadoPedido', { id, estado });
     t.disabled = false;
     if (!r.ok) { if (r.code === 'auth') return salirAdmin(r.error); toast(r.error || 'No se ha podido cambiar el estado.'); return renderView(); }
-    const p = S.admin.data.pedidos.find(z => z.id === id); if (p) p.estado = estado;
+    const p = S.admin.data.pedidos.find(z => z.id === id);
+    if (p) { p.estado = estado; (p.lineas || []).forEach(l => { l.estado = estado; }); }
+    guardarDatosAdmin();
     renderView();
-    toast(`${id}: ${estado.toLowerCase()}.`);
+    toast(`${id}: todo ${estado.toLowerCase()}.`);
+    return;
+  }
+  if (t.dataset.change === 'estado-linea') {   // una prenda del pedido
+    const id = t.dataset.id, i = Number(t.dataset.i), estado = t.value;
+    const p = S.admin.data.pedidos.find(z => z.id === id);
+    const l = p && (p.lineas || [])[i];
+    if (!l) return renderView();
+    t.disabled = true; t.dataset.estado = estado;
+    const r = await API.admin('estadoLinea', { id, linea: i, estado });
+    t.disabled = false;
+    if (!r.ok) { if (r.code === 'auth') return salirAdmin(r.error); toast(r.error || 'No se ha podido cambiar el estado.'); return renderView(); }
+    (p.lineas || []).forEach(z => { z.estado = estadoL(z, p); });
+    l.estado = estado;
+    p.estado = (r.data && r.data.estado) || estadoResumen(p);
+    guardarDatosAdmin();
+    renderView();
+    toast(`${id}: ${l.nombre}, ${estado.toLowerCase()}.`);
   }
 }
 function onInput(e) {
