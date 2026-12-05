@@ -1,5 +1,5 @@
 /* Service worker: la app abre sin conexión; las reservas y pedidos siempre van por la red. */
-const VERSION = 'club-404c59b08024';
+const VERSION = 'club-53b635eff278';
 const BASE = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

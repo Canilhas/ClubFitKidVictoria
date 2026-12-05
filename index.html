@@ -632,6 +632,25 @@ input[type="search"].input { -webkit-appearance: none; }
 .med-cat th[scope="row"], .med-cat thead th:first-child { color: var(--muted); font-weight: 600; text-align: left; }
 .med-cat td, .med-cat thead th { width: 18%; text-align: center; font-weight: 800; }
 .med-punto { display: inline-block; width: 12px; height: 12px; border-radius: 50%; vertical-align: middle; }
+/* texto y resultados del campeonato, al desplegar */
+.med-cronica { display: grid; gap: 10px; margin-top: 14px; padding-top: 14px; border-top: 1px solid rgba(255, 255, 255, .08); }
+.home-block .med-cronica p { max-width: none; margin: 0; color: #D9D4C8; font-size: var(--fs-xs); line-height: 1.6; text-align: left; }
+.home-block .med-cronica p.cr-lead { color: var(--ink); font-size: var(--fs-sm); font-weight: 600; line-height: 1.55; }
+.cr-h { margin: 10px 0 2px; color: var(--gold); font-family: var(--display); font-size: .75rem; font-weight: 600; letter-spacing: .14em; line-height: 1.4; text-transform: uppercase; }
+.res-grupo { display: grid; gap: 4px; }
+.res-g { margin: 4px 0 0; color: var(--muted); font-size: .6875rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+.res-lista { display: grid; margin: 0; padding: 0; list-style: none; }
+.res { display: grid; grid-template-columns: 12px auto minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid rgba(255, 255, 255, .06); font-size: var(--fs-xs); }
+.res:last-child { border-bottom: 0; }
+.res-mod { font-weight: 800; white-space: nowrap; }
+.res-quien { min-width: 0; color: #D9D4C8; overflow-wrap: anywhere; }
+.res-med { grid-column: 4; font-weight: 800; }
+.res.m-oro .res-med { color: #EBCB66; }
+.res.m-plata .res-med { color: #D9DCE2; }
+.res.m-bronce .res-med { color: #D9955E; }
+.med-cat[open] > *:not(summary) { animation: cronica-abre .4s ease both; }
+@keyframes cronica-abre { from { opacity: 0; transform: translateY(-6px); } }
+@media (prefers-reduced-motion: reduce) { .med-cat[open] > *:not(summary) { animation: none; } }
 @media (prefers-reduced-motion: reduce) { .med-cat summary::after { transition: none; } }
 @media (prefers-reduced-motion: no-preference) {
   .medallero::before { animation: vidrio-reflejo 16s ease-in-out infinite alternate; }
@@ -2235,12 +2254,49 @@ const CONFIG = {
     lema: 'Un podio por cada coreografía',
     // [categoría, oros, platas, bronces]: los totales se suman solos
     categorias: [['I Class', 11, 3, 0], ['Semifinal', 1, 1, 0], ['II Class', 1, 1, 3]],
+    // texto y resultados que salen al desplegar «Por categoría» (cronica: null para quitarlo)
+    cronica: {
+      intro: ["El Club Victoria consigue 13 oros, 5 platas y 3 bronces en el Campeonato de Europa de Fit Kid 2026, logrando un pleno de podios y poniendo el broche de oro a una temporada histórica.", "El Club Victoria ha firmado una actuación extraordinaria en el Campeonato de Europa de Fit Kid 2026, celebrado en Italia, consiguiendo subir al podio con todas y cada una de las 21 coreografías presentadas a competición.", "Con un balance de 13 medallas de oro, 5 de plata y 3 de bronce, el club reafirma su potencial competitivo en el panorama internacional y consolida su trayectoria dentro de esta disciplina deportiva.", "Las deportistas del Club Victoria han brillado tanto en las modalidades individuales como en dúos y grupos, demostrando un alto nivel técnico, artístico y competitivo."],
+      resultadosTitulo: "Resultados del Campeonato de Europa 2026",
+      // [modalidad, deportista (vacío en dúos y grupos), 'oro' | 'plata' | 'bronce']
+      resultados: [
+        ["I Class", [
+          ["IF I", "Aroa Perales", "oro"],
+          ["IF II", "Mireia Clavel", "oro"],
+          ["IF III", "Martina Lago", "oro"],
+          ["IF V", "Laura Fernández", "oro"],
+          ["IF VI", "Adriana Clavel", "plata"],
+          ["IF VIII", "Jimena Simarro", "oro"],
+          ["Dúo II", "", "oro"],
+          ["Dúo III", "", "plata"],
+          ["Small I", "", "oro"],
+          ["Small II", "", "oro"],
+          ["Small III", "", "oro"],
+          ["Big I", "", "oro"],
+          ["Big III", "", "oro"],
+          ["Big Free", "", "plata"],
+        ]],
+        ["Semifinal", [
+          ["IF V", "África Valverde", "oro"],
+          ["IF VIII", "Virag Kalmar", "plata"],
+        ]],
+        ["II Class", [
+          ["IF VII A", "Iren Petrova", "oro"],
+          ["IF IX A", "Sara Esteve", "plata"],
+          ["IF IX A", "Martina Baselga", "bronce"],
+          ["IF X B", "Lilien Bodiss", "bronce"],
+          ["Big III", "", "bronce"],
+        ]],
+      ],
+      cierreTitulo: "El broche de oro a una temporada histórica",
+      cierre: ["Más allá de los resultados deportivos, este éxito representa la recompensa a una temporada marcada por el esfuerzo, la disciplina, la constancia y el compromiso de las deportistas y del equipo técnico.", "Desde el Club Victoria destacan especialmente la unión del equipo, la evolución de sus deportistas y el apoyo incondicional de las familias, pilares fundamentales de un proyecto deportivo que continúa creciendo y sumando éxitos internacionales.", "Asimismo, el club ha querido trasladar su reconocimiento a la organización italiana del campeonato, a la Federación Española de Baile Deportivo y al conjunto de deportistas y entrenadores nacionales e internacionales que han formado parte de esta cita europea.", "Con este extraordinario balance, el Club Victoria cierra una temporada inolvidable y afronta nuevos retos con la ambición de seguir creciendo, superando objetivos y llevando su nombre más allá de nuestras fronteras."],
+    },
   },
 };
 /* ================================================================= */
 
 const BUILD = window.__CLUB_BUILD__ === 'artifact' ? 'artifact' : 'web';
-const VERSION_APP = '404c59b08024';   // la pone build.py en cada versión
+const VERSION_APP = '53b635eff278';   // la pone build.py en cada versión
 /* Lista real de deportistas: solo la recibe la vista previa privada al compilar (nunca la versión pública de GitHub) */
 const DEPORTISTAS_CLUB = null;
 const DEMO = !CONFIG.API_URL;
@@ -3395,6 +3451,19 @@ function montarCarrusel() {
   track.addEventListener('pointerup', soltar);
   track.addEventListener('pointercancel', soltar);
 }
+/* El texto del campeonato y los resultados, dentro del desplegable del medallero */
+function cronicaMedallero(c) {
+  if (!c) return '';
+  const META = { oro: 'Oro', plata: 'Plata', bronce: 'Bronce' };
+  const parr = (l, cls = '') => (l || []).map(t => `<p${cls ? ` class="${cls}"` : ''}>${esc(t)}</p>`).join('');
+  const grupos = (c.resultados || []).map(([g, filas]) => `<div class="res-grupo"><h4 class="res-g">${esc(g)}</h4>
+      <ul class="res-lista">${(filas || []).map(([mod, quien, med]) => `<li class="res m-${esc(med)}"><span class="med-punto m-${esc(med)}" aria-hidden="true"></span><span class="res-mod">${esc(mod)}</span>${quien ? `<span class="res-quien">${esc(quien)}</span>` : ''}<span class="res-med">${META[med] || esc(med)}</span></li>`).join('')}</ul></div>`).join('');
+  return `<div class="med-cronica">
+      ${parr((c.intro || []).slice(0, 1), 'cr-lead')}${parr((c.intro || []).slice(1))}
+      ${grupos ? `<h3 class="cr-h">${esc(c.resultadosTitulo || 'Resultados')}</h3>${grupos}` : ''}
+      ${c.cierreTitulo ? `<h3 class="cr-h">${esc(c.cierreTitulo)}</h3>` : ''}${parr(c.cierre)}
+    </div>`;
+}
 /* Medallero de la tarjeta «Nuestra historia» (CONFIG.MEDALLERO) */
 function medallero() {
   const m = CONFIG.MEDALLERO;
@@ -3405,7 +3474,7 @@ function medallero() {
   const celda = n => (Number(n) ? String(n) : '–');
   const cats = m.categorias.length > 1 ? `<details class="med-cat"><summary>Por categoría</summary>
       <table><thead><tr><th scope="col">Categoría</th>${tipos.map(([k, uno]) => `<th scope="col"><span class="med-punto m-${k}" aria-hidden="true"></span><span class="sr-only">${uno}</span></th>`).join('')}</tr></thead>
-      <tbody>${m.categorias.map(c => `<tr><th scope="row">${esc(c[0])}</th>${[1, 2, 3].map(i => `<td>${celda(c[i])}</td>`).join('')}</tr>`).join('')}</tbody></table></details>` : '';
+      <tbody>${m.categorias.map(c => `<tr><th scope="row">${esc(c[0])}</th>${[1, 2, 3].map(i => `<td>${celda(c[i])}</td>`).join('')}</tr>`).join('')}</tbody></table>${cronicaMedallero(m.cronica)}</details>` : '';
   return `<div class="medallero" role="group" aria-label="Medallero del ${esc(m.titulo)}">
     <div class="med-head"><span class="med-tit">${esc(m.titulo)}</span>${m.lugar ? `<span class="med-lugar">${esc(m.lugar)}</span>` : ''}</div>
     <ul class="med-lista">${tipos.map(([k, uno, varios, n]) => `<li class="med m-${k}"><span class="med-disco" aria-hidden="true"><b data-n="${n}">${n}</b></span><span class="med-n"><span class="sr-only">${n} </span>${n === 1 ? uno : varios}</span></li>`).join('')}</ul>
