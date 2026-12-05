@@ -515,6 +515,44 @@ input[type="search"].input { -webkit-appearance: none; }
 .home-block p { max-width: 60ch; font-size: .875rem; line-height: 1.6; letter-spacing: -.005em; text-align: justify; -webkit-hyphens: manual; hyphens: manual; overflow-wrap: normal; word-break: normal; }   /* justificado, pero sin partir palabras con guion */
 .home-block .place p { text-align: left; }
 .block-txt { display: grid; gap: 12px; align-content: start; min-width: 0; }
+/* ---------- animaciones (las clases las pone montarAnimaciones; sin JavaScript o con «reducir movimiento», todo se ve quieto) ---------- */
+.an-pre { opacity: 0; transform: translateY(26px) scale(.985); }
+.an-pre.an-ok {
+  opacity: 1; transform: none;
+  transition: opacity .7s cubic-bezier(.2, .7, .2, 1) var(--retraso, 0ms), transform .85s cubic-bezier(.2, .7, .2, 1) var(--retraso, 0ms),
+    translate .3s ease, border-color .3s ease, box-shadow .3s ease, background .3s ease;
+}
+.hero.an-pre { transform: translateY(14px) scale(.96); }
+.btn-cta.an-pre { transform: translateY(18px); }
+/* la foto de la tarjeta de la historia entra con un zoom suave */
+.con-foto.an-pre .block-foto img { transform: scale(1.1); }
+.con-foto.an-pre.an-ok .block-foto img { transform: none; transition: transform 1.8s cubic-bezier(.2, .7, .2, 1) var(--retraso, 0ms); }
+/* las medallas saltan una detrás de otra */
+.an-pre .med { opacity: 0; transform: scale(.35) rotate(-14deg); }
+.an-pre.an-ok .med { opacity: 1; transform: none; transition: opacity .35s ease, transform .75s cubic-bezier(.34, 1.56, .64, 1); }
+.an-pre.an-ok .med:nth-child(1) { transition-delay: calc(var(--retraso, 0ms) + 380ms); }
+.an-pre.an-ok .med:nth-child(2) { transition-delay: calc(var(--retraso, 0ms) + 500ms); }
+.an-pre.an-ok .med:nth-child(3) { transition-delay: calc(var(--retraso, 0ms) + 620ms); }
+.an-pre .med-total, .an-pre .med-cat { opacity: 0; }
+.an-pre.an-ok .med-total, .an-pre.an-ok .med-cat { opacity: 1; transition: opacity .6s ease calc(var(--retraso, 0ms) + 900ms); }
+/* cada sección entra suave al abrirla desde el menú */
+.vista-entra { animation: vista-entra .45s cubic-bezier(.2, .7, .2, 1) both; }
+@keyframes vista-entra { from { opacity: 0; transform: translateY(14px); } }
+@media (prefers-reduced-motion: no-preference) {
+  /* un destello cruza las medallas de vez en cuando */
+  .med-disco { position: relative; overflow: hidden; }
+  .med-disco b { position: relative; z-index: 1; }
+  .med-disco::after { content: ""; position: absolute; inset: -40%; background: linear-gradient(115deg, transparent 42%, rgba(255, 255, 255, .7) 50%, transparent 58%); transform: translateX(-100%); animation: med-brillo 7s ease-in-out 2s infinite; pointer-events: none; }
+  .m-plata .med-disco::after { animation-delay: 2.35s; }
+  .m-bronce .med-disco::after { animation-delay: 2.7s; }
+  /* en el ordenador, las tarjetas se levantan un poco al pasar el ratón */
+  @media (hover: hover) and (pointer: fine) {
+    .home-block { transition: translate .3s ease, border-color .3s ease, box-shadow .3s ease; }
+    .home-block:hover { translate: 0 -3px; border-color: rgba(227, 194, 90, .45); box-shadow: 0 18px 40px rgba(0, 0, 0, .45); }
+  }
+}
+@keyframes med-brillo { 0%, 84% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) { .an-pre { opacity: 1; transform: none; } .an-pre .med, .an-pre .med-total, .an-pre .med-cat { opacity: 1; transform: none; } .con-foto.an-pre .block-foto img { transform: none; } }
 /* medallero (tarjeta «Nuestra historia») */
 .medallero { display: grid; gap: 14px; margin-top: 6px; padding: 16px 16px 14px; border: 1px solid var(--gold-ring); border-radius: var(--r-md); background: rgba(11, 11, 12, .45); }
 .med-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 10px; }
@@ -532,9 +570,8 @@ input[type="search"].input { -webkit-appearance: none; }
 .m-plata .med-disco, .med-punto.m-plata { background: radial-gradient(circle at 34% 28%, #FFFFFF 0%, #D9DCE2 38%, #A9AEB8 72%, #7C828D 100%); color: #1E2026; }
 .m-bronce .med-disco, .med-punto.m-bronce { background: radial-gradient(circle at 34% 28%, #FBD7B4 0%, #D3925A 38%, #A8662F 72%, #7A4520 100%); color: #2B1607; }
 .med-n { color: var(--ink); font-size: var(--fs-xs); font-weight: 700; }
-.home-block .med-total { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 8px; margin: 0; max-width: none; color: var(--muted); font-size: var(--fs-xs); text-align: center; }
-.med-total b { color: var(--gold); font-weight: 800; }
-.med-total span::before { content: "·"; margin-right: 8px; color: var(--muted); }
+.home-block .med-total { display: grid; justify-items: center; gap: 2px; margin: 0; max-width: none; color: var(--muted); font-size: var(--fs-xs); line-height: 1.4; text-align: center; }
+.med-total b { color: var(--gold); font-size: var(--fs-sm); font-weight: 800; }
 .med-cat { border-top: 1px solid var(--line); padding-top: 10px; }
 .med-cat summary { display: flex; align-items: center; justify-content: center; gap: 6px; color: var(--muted); font-size: var(--fs-xs); font-weight: 700; cursor: pointer; list-style: none; }
 .med-cat summary::-webkit-details-marker { display: none; }
@@ -2128,8 +2165,8 @@ const CONFIG = {
   // Medallero de la tarjeta «Nuestra historia» de la portada (para quitarlo: MEDALLERO: null)
   MEDALLERO: {
     titulo: 'Campeonato de Europa 2026',
-    lugar: 'Italia',
-    lema: '21 coreografías, 21 podios',
+    lugar: '',
+    lema: 'Un podio por cada coreografía',
     // [categoría, oros, platas, bronces]: los totales se suman solos
     categorias: [['I Class', 11, 3, 0], ['Semifinal', 1, 1, 0], ['II Class', 1, 1, 3]],
   },
@@ -2137,7 +2174,7 @@ const CONFIG = {
 /* ================================================================= */
 
 const BUILD = window.__CLUB_BUILD__ === 'artifact' ? 'artifact' : 'web';
-const VERSION_APP = 'e55d098180f7';   // la pone build.py en cada versión
+const VERSION_APP = 'b22e10787f5e';   // la pone build.py en cada versión
 /* Lista real de deportistas: solo la recibe la vista previa privada al compilar (nunca la versión pública de GitHub) */
 const DEPORTISTAS_CLUB = null;
 const DEMO = !CONFIG.API_URL;
@@ -2239,7 +2276,7 @@ const EJEMPLO = {
   inicio: {
     lema: 'Múltiple medallista nacional y europeo',
     sublema: 'Club federado y reconocido por la FEBD (Federación Española de Baile Deportivo)',
-    historia: { titulo: 'Nuestra historia', texto: 'El Club Fit Kid Victoria es sinónimo de excelencia, espectáculo y éxito deportivo.', foto: 'fotos/victoria-equipo.jpg' },
+    historia: { titulo: 'Italia, territorio Victoria: 21 coreografías y 21 medallas', texto: 'El Club Fit Kid Victoria es sinónimo de excelencia, espectáculo y éxito deportivo.', foto: 'fotos/victoria-equipo.jpg' },
     inscripciones: { titulo: 'Inscripciones', texto: 'Escríbenos y te contamos qué grupo encaja con cada edad, los horarios y las cuotas.' },
     contacto: { email: 'clubfitkidvictoria@gmail.com', telefonos: ['+34 627 09 29 40', '+34 610 63 00 18'] },
     lugar: { titulo: 'Dónde estamos', nombre: 'Plaça de Sant Felip Neri, 4', direccion: 'Camins al Grau, 46021 València', mapa: 'https://www.google.com/maps/place//data=!4m2!3m1!1s0xd6049159e0ba4c1:0x23e634ffb81fdaa3' },
@@ -2795,6 +2832,7 @@ function renderView() {
   el.view.innerHTML = v();
   if (S.route === 'inscripcion') montarFicha(borrador);
   montarCarrusel();
+  montarAnimaciones();
   const m = el.view.querySelector('.month[aria-pressed="true"], .hor-chip[aria-pressed="true"]');
   if (m && m.scrollIntoView) { try { m.scrollIntoView({ block: 'nearest', inline: 'center' }); } catch (e) { /* nada */ } }
   // fila de filtros que no cabe: se difumina el borde derecho mientras quede algo por ver
@@ -3187,6 +3225,56 @@ function carrusel(fotos, byn) {
 }
 /* Carrusel: avanza solo y, además, se puede arrastrar con el dedo o el ratón y mover con las flechas.
    Al soltar, sigue avanzando solo desde donde se dejó. */
+/* ---------- animaciones: la portada aparece por partes al bajar y cada sección entra suave ---------- */
+const QUIETO = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+const ANIM_VISTOS = new Set();   // lo que ya apareció en esta visita: al repintar no se anima otra vez
+let animObs = null, rutaPintada = null;
+/* los números del medallero cuentan desde 0 cuando aparece la tarjeta */
+function contarMedallas(cont) {
+  cont.querySelectorAll('.medallero [data-n]').forEach((b, i) => {
+    const fin = Number(b.dataset.n) || 0, dur = 1100, ini = performance.now() + 420 + i * 120;
+    b.textContent = '0';
+    const paso = t => {
+      if (!b.isConnected) return;
+      const k = Math.min(1, Math.max(0, (t - ini) / dur));
+      b.textContent = String(Math.round(fin * (1 - Math.pow(1 - k, 3))));
+      if (k < 1) requestAnimationFrame(paso);
+    };
+    requestAnimationFrame(paso);
+  });
+}
+function montarAnimaciones() {
+  const v = el.view.firstElementChild;
+  const nueva = S.route !== rutaPintada;
+  rutaPintada = S.route;
+  if (animObs) { animObs.disconnect(); animObs = null; }
+  if (!v || QUIETO || !('IntersectionObserver' in window)) return;
+  if (nueva && S.route !== 'inicio') {
+    v.classList.add('vista-entra');
+    v.addEventListener('animationend', () => v.classList.remove('vista-entra'), { once: true });
+  }
+  if (S.route !== 'inicio') return;
+  animObs = new IntersectionObserver(entradas => {
+    let n = 0;
+    entradas.forEach(e => {
+      if (!e.isIntersecting) return;
+      const t = e.target;
+      animObs.unobserve(t);
+      ANIM_VISTOS.add(t.dataset.anim);
+      t.style.setProperty('--retraso', `${n++ * 110}ms`);   // las que entran a la vez, una detrás de otra
+      t.classList.add('an-ok');
+      if (t.querySelector('.medallero')) contarMedallas(t);
+    });
+  }, { rootMargin: '0px 0px -6% 0px', threshold: 0.1 });
+  v.querySelectorAll('.hero, .home-block, .home-ctas .btn-cta, .carousel').forEach((p, i) => {
+    const k = p.classList.contains('hero') ? 'hero' : p.classList.contains('carousel') ? 'carrusel'
+      : p.classList.contains('btn-cta') ? `cta-${p.dataset.ruta}` : (p.getAttribute('aria-labelledby') || `b-${i}`);
+    p.dataset.anim = k;
+    if (ANIM_VISTOS.has(k)) return;
+    p.classList.add('an-pre');
+    animObs.observe(p);
+  });
+}
 function montarCarrusel() {
   const car = el.view.querySelector('.carousel');
   const track = car && car.querySelector('.car-track');
@@ -3254,8 +3342,8 @@ function medallero() {
       <tbody>${m.categorias.map(c => `<tr><th scope="row">${esc(c[0])}</th>${[1, 2, 3].map(i => `<td>${celda(c[i])}</td>`).join('')}</tr>`).join('')}</tbody></table></details>` : '';
   return `<div class="medallero" role="group" aria-label="Medallero del ${esc(m.titulo)}">
     <div class="med-head"><span class="med-tit">${esc(m.titulo)}</span>${m.lugar ? `<span class="med-lugar">${esc(m.lugar)}</span>` : ''}</div>
-    <ul class="med-lista">${tipos.map(([k, uno, varios, n]) => `<li class="med m-${k}"><span class="med-disco" aria-hidden="true"><b>${n}</b></span><span class="med-n"><span class="sr-only">${n} </span>${n === 1 ? uno : varios}</span></li>`).join('')}</ul>
-    <p class="med-total"><b>${total} medallas</b>${m.lema ? `<span>${esc(m.lema)}</span>` : ''}</p>
+    <ul class="med-lista">${tipos.map(([k, uno, varios, n]) => `<li class="med m-${k}"><span class="med-disco" aria-hidden="true"><b data-n="${n}">${n}</b></span><span class="med-n"><span class="sr-only">${n} </span>${n === 1 ? uno : varios}</span></li>`).join('')}</ul>
+    <p class="med-total"><b><span data-n="${total}">${total}</span> medallas</b>${m.lema ? `<span>${esc(m.lema)}</span>` : ''}</p>
     ${cats}
   </div>`;
 }
