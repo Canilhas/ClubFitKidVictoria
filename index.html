@@ -588,22 +588,22 @@ input[type="search"].input { -webkit-appearance: none; }
 /* tarjeta con foto (Nuestra historia): la foto arriba en el móvil y a la derecha en pantallas anchas */
 .home-block.con-foto { gap: 0; padding: 0; overflow: hidden; }
 .con-foto .block-txt { position: relative; gap: 8px; margin-top: -34px; padding: 0 22px 20px; }
-.block-foto { position: relative; margin: 0; aspect-ratio: 16 / 9; }
+.block-foto { position: relative; margin: 0; aspect-ratio: 3 / 2; }
 /* la foto se funde con la tarjeta: se desvanece hacia abajo hasta llegar a las personas */
 .block-foto img {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 50% 18%;
-  -webkit-mask-image: linear-gradient(180deg, #000 55%, rgba(0, 0, 0, .75) 68%, rgba(0, 0, 0, .3) 83%, rgba(0, 0, 0, 0) 96%);
-  mask-image: linear-gradient(180deg, #000 55%, rgba(0, 0, 0, .75) 68%, rgba(0, 0, 0, .3) 83%, rgba(0, 0, 0, 0) 96%);
+  object-position: 50% 40%;
+  -webkit-mask-image: linear-gradient(180deg, #000 64%, rgba(0, 0, 0, .75) 76%, rgba(0, 0, 0, .3) 88%, rgba(0, 0, 0, 0) 97%);
+  mask-image: linear-gradient(180deg, #000 64%, rgba(0, 0, 0, .75) 76%, rgba(0, 0, 0, .3) 88%, rgba(0, 0, 0, 0) 97%);
 }
 /* y se difumina poco a poco en la parte de abajo */
 .block-foto::after {
   content: "";
   position: absolute;
-  inset: 58% 0 0;
+  inset: 70% 0 0;
   -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
   -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0), #000 75%);
@@ -614,13 +614,16 @@ input[type="search"].input { -webkit-appearance: none; }
   .home-block.con-foto { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .con-foto .block-foto { order: 2; aspect-ratio: auto; min-height: 210px; }
   .con-foto .block-foto img {
-    -webkit-mask-image: linear-gradient(90deg, rgba(0, 0, 0, 0), #000 38%), linear-gradient(180deg, #000 50%, rgba(0, 0, 0, .3) 78%, rgba(0, 0, 0, 0) 93%);
+    object-position: 50% 35%;
+    -webkit-mask-image: linear-gradient(90deg, rgba(0, 0, 0, 0), #000 20%), linear-gradient(180deg, #000 62%, rgba(0, 0, 0, .3) 84%, rgba(0, 0, 0, 0) 96%);
     -webkit-mask-composite: source-in;
-    mask-image: linear-gradient(90deg, rgba(0, 0, 0, 0), #000 38%), linear-gradient(180deg, #000 50%, rgba(0, 0, 0, .3) 78%, rgba(0, 0, 0, 0) 93%);
+    mask-image: linear-gradient(90deg, rgba(0, 0, 0, 0), #000 20%), linear-gradient(180deg, #000 62%, rgba(0, 0, 0, .3) 84%, rgba(0, 0, 0, 0) 96%);
     mask-composite: intersect;
   }
   .con-foto .block-txt { align-content: center; margin-top: 0; padding: 24px 28px; }
 }
+/* en pantallas grandes, la foto del equipo más ancha para que quepa el grupo entero */
+@media (min-width: 1000px) { .home-block.con-foto { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); } }
 .home-grid > .home-block:nth-child(even) {
   --bc: #14110A;
   color: var(--bc);
@@ -2174,7 +2177,7 @@ const CONFIG = {
 /* ================================================================= */
 
 const BUILD = window.__CLUB_BUILD__ === 'artifact' ? 'artifact' : 'web';
-const VERSION_APP = 'b22e10787f5e';   // la pone build.py en cada versión
+const VERSION_APP = 'da464443f36a';   // la pone build.py en cada versión
 /* Lista real de deportistas: solo la recibe la vista previa privada al compilar (nunca la versión pública de GitHub) */
 const DEPORTISTAS_CLUB = null;
 const DEMO = !CONFIG.API_URL;
