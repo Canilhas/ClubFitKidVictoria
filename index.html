@@ -18,7 +18,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://script.google.com">
 <link rel="preconnect" href="https://script.googleusercontent.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:ital,wght@0,400..700;1,400..700&family=Manrope:wght@400..800&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:ital,wght@0,200..800;1,400..700&family=Manrope:wght@400..800&display=swap" media="print" onload="this.media='all'">
 <style>
 :root{color-scheme:dark;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 [hidden]{display:none!important}
@@ -553,8 +553,56 @@ input[type="search"].input { -webkit-appearance: none; }
 }
 @keyframes med-brillo { 0%, 84% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
 @media (prefers-reduced-motion: reduce) { .an-pre { opacity: 1; transform: none; } .an-pre .med, .an-pre .med-total, .an-pre .med-cat { opacity: 1; transform: none; } .con-foto.an-pre .block-foto img { transform: none; } }
+/* título de la tarjeta de la historia: en mayúsculas y con efecto neón dorado.
+   Lo de antes de los dos puntos, en letra fina; lo de después, grande y en negrita */
+.home-block .h2.tit-neon {
+  display: grid; gap: 4px; margin-bottom: 2px;
+  color: #FFF7E0; font-family: var(--display); line-height: 1.02; text-transform: uppercase;
+  text-shadow: 0 0 2px rgba(255, 247, 224, .9), 0 0 8px rgba(240, 206, 110, .85), 0 0 18px rgba(227, 194, 90, .6), 0 0 38px rgba(214, 174, 62, .45);
+}
+/* el tamaño se ajusta al ancho de la columna del texto, para que cada parte quepa en una línea */
+.con-foto .block-txt { container-type: inline-size; }
+.tn-fino { font-size: clamp(.85rem, 4.8cqi, 1.25rem); font-weight: 200; letter-spacing: .14em; }
+.tn-fuerte { font-size: clamp(1.9rem, 12cqi, 3.1rem); font-weight: 800; letter-spacing: .1em; }
+@media (prefers-reduced-motion: no-preference) {
+  /* se enciende parpadeando, como un neón, y luego brilla suave */
+  .tit-neon { animation: neon-enciende 1.5s linear .3s both, neon-brilla 4s ease-in-out 2s infinite; }
+}
+@keyframes neon-enciende { 0% { opacity: .12; } 6% { opacity: 1; } 10% { opacity: .25; } 16% { opacity: 1; } 22% { opacity: .5; } 26%, 100% { opacity: 1; } }
+@keyframes neon-brilla {
+  0%, 100% { text-shadow: 0 0 2px rgba(255, 247, 224, .9), 0 0 8px rgba(240, 206, 110, .85), 0 0 18px rgba(227, 194, 90, .6), 0 0 38px rgba(214, 174, 62, .45); }
+  50% { text-shadow: 0 0 3px rgba(255, 247, 224, 1), 0 0 12px rgba(240, 206, 110, 1), 0 0 26px rgba(227, 194, 90, .8), 0 0 54px rgba(214, 174, 62, .6); }
+}
 /* medallero (tarjeta «Nuestra historia») */
-.medallero { display: grid; gap: 14px; margin-top: 6px; padding: 16px 16px 14px; border: 1px solid var(--gold-ring); border-radius: var(--r-md); background: rgba(11, 11, 12, .45); }
+/* «liquid glass» suave: vidrio translúcido, bordes con luz y un reflejo que se mueve muy despacio */
+.medallero {
+  position: relative; isolation: isolate; overflow: hidden;
+  display: grid; gap: 14px; margin-top: 6px; padding: 16px 16px 14px;
+  border: 1px solid rgba(255, 255, 255, .07); border-radius: 22px;
+  background: linear-gradient(140deg, rgba(255, 255, 255, .13) 0%, rgba(255, 255, 255, .04) 38%, rgba(255, 255, 255, 0) 62%, rgba(255, 236, 190, .05) 100%), rgba(30, 28, 24, .42);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  backdrop-filter: blur(16px) saturate(160%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .20), inset 0 -1px 0 rgba(255, 255, 255, .05), inset 0 0 28px rgba(255, 232, 170, .05), 0 12px 32px rgba(0, 0, 0, .38);
+}
+.medallero::before {   /* reflejos de luz dentro del vidrio */
+  content: ""; position: absolute; inset: -45% -25%; z-index: -1; pointer-events: none;
+  background: radial-gradient(55% 38% at 18% 0%, rgba(255, 244, 214, .17), transparent 70%), radial-gradient(45% 32% at 92% 105%, rgba(227, 194, 90, .14), transparent 70%);
+}
+.medallero::after {    /* el canto del vidrio, más brillante arriba a la izquierda */
+  content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none;
+  background: linear-gradient(155deg, rgba(255, 255, 255, .42), rgba(255, 255, 255, 0) 32%, rgba(255, 255, 255, 0) 68%, rgba(255, 214, 130, .30));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+/* cada medalla con un halo de luz de su color detrás */
+.med { position: relative; isolation: isolate; }
+.med::before {
+  content: ""; position: absolute; top: -14px; left: 50%; z-index: -1; width: 86px; height: 86px; margin-left: -43px; border-radius: 50%;
+  background: radial-gradient(circle, var(--halo) 0%, transparent 68%); opacity: .6; pointer-events: none;
+}
+.m-oro { --halo: rgba(246, 206, 96, .95); }
+.m-plata { --halo: rgba(226, 231, 240, .75); }
+.m-bronce { --halo: rgba(222, 146, 84, .85); }
 .med-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 10px; }
 .med-tit { color: var(--gold); font-family: var(--display); font-size: .75rem; font-weight: 600; letter-spacing: .14em; line-height: 1.4; text-transform: uppercase; }
 .med-lugar { color: var(--muted); font-size: var(--fs-xs); font-weight: 600; }
@@ -585,6 +633,21 @@ input[type="search"].input { -webkit-appearance: none; }
 .med-cat td, .med-cat thead th { width: 18%; text-align: center; font-weight: 800; }
 .med-punto { display: inline-block; width: 12px; height: 12px; border-radius: 50%; vertical-align: middle; }
 @media (prefers-reduced-motion: reduce) { .med-cat summary::after { transition: none; } }
+@media (prefers-reduced-motion: no-preference) {
+  .medallero::before { animation: vidrio-reflejo 16s ease-in-out infinite alternate; }
+  /* el halo respira suave… */
+  .med::before { animation: med-halo-respira 3.8s ease-in-out infinite; }
+  .m-plata::before { animation-delay: .4s; }
+  .m-bronce::before { animation-delay: .8s; }
+  /* …y cuando aparece la tarjeta, se enciende de golpe detrás de cada medalla y se queda brillando */
+  .an-pre .med::before { opacity: 0; }
+  .an-pre.an-ok .med:nth-child(1)::before { animation: med-halo-pop 1.2s cubic-bezier(.2, .8, .2, 1) calc(var(--retraso, 0ms) + 440ms) both, med-halo-respira 3.8s ease-in-out calc(var(--retraso, 0ms) + 1640ms) infinite; }
+  .an-pre.an-ok .med:nth-child(2)::before { animation: med-halo-pop 1.2s cubic-bezier(.2, .8, .2, 1) calc(var(--retraso, 0ms) + 560ms) both, med-halo-respira 3.8s ease-in-out calc(var(--retraso, 0ms) + 2160ms) infinite; }
+  .an-pre.an-ok .med:nth-child(3)::before { animation: med-halo-pop 1.2s cubic-bezier(.2, .8, .2, 1) calc(var(--retraso, 0ms) + 680ms) both, med-halo-respira 3.8s ease-in-out calc(var(--retraso, 0ms) + 2680ms) infinite; }
+}
+@keyframes vidrio-reflejo { to { transform: translate3d(7%, 5%, 0) rotate(5deg); } }
+@keyframes med-halo-pop { 0% { opacity: 0; transform: scale(.4); } 55% { opacity: 1; transform: scale(1.35); } 100% { opacity: .6; transform: scale(1); } }
+@keyframes med-halo-respira { 0%, 100% { opacity: .6; transform: scale(1); } 50% { opacity: .9; transform: scale(1.16); } }
 /* tarjeta con foto (Nuestra historia): la foto arriba en el móvil y a la derecha en pantallas anchas */
 .home-block.con-foto { gap: 0; padding: 0; overflow: hidden; }
 .con-foto .block-txt { position: relative; gap: 8px; margin-top: -34px; padding: 0 22px 20px; }
@@ -2177,7 +2240,7 @@ const CONFIG = {
 /* ================================================================= */
 
 const BUILD = window.__CLUB_BUILD__ === 'artifact' ? 'artifact' : 'web';
-const VERSION_APP = 'da464443f36a';   // la pone build.py en cada versión
+const VERSION_APP = '404c59b08024';   // la pone build.py en cada versión
 /* Lista real de deportistas: solo la recibe la vista previa privada al compilar (nunca la versión pública de GitHub) */
 const DEPORTISTAS_CLUB = null;
 const DEMO = !CONFIG.API_URL;
@@ -2279,7 +2342,7 @@ const EJEMPLO = {
   inicio: {
     lema: 'Múltiple medallista nacional y europeo',
     sublema: 'Club federado y reconocido por la FEBD (Federación Española de Baile Deportivo)',
-    historia: { titulo: 'Italia, territorio Victoria: 21 coreografías y 21 medallas', texto: 'El Club Fit Kid Victoria es sinónimo de excelencia, espectáculo y éxito deportivo.', foto: 'fotos/victoria-equipo.jpg' },
+    historia: { titulo: 'Europa tiene nombre propio: VICTORIA', texto: 'El Club Fit Kid Victoria es sinónimo de excelencia, espectáculo y éxito deportivo.', foto: 'fotos/victoria-equipo.jpg' },
     inscripciones: { titulo: 'Inscripciones', texto: 'Escríbenos y te contamos qué grupo encaja con cada edad, los horarios y las cuotas.' },
     contacto: { email: 'clubfitkidvictoria@gmail.com', telefonos: ['+34 627 09 29 40', '+34 610 63 00 18'] },
     lugar: { titulo: 'Dónde estamos', nombre: 'Plaça de Sant Felip Neri, 4', direccion: 'Camins al Grau, 46021 València', mapa: 'https://www.google.com/maps/place//data=!4m2!3m1!1s0xd6049159e0ba4c1:0x23e634ffb81fdaa3' },
@@ -3364,9 +3427,14 @@ function vInicio() {
   const abiertas = a.inscripcionesAbiertas !== false;
   const byn = a.fotosByN !== false;
   const mapa = lug.mapa || (lug.direccion ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([lug.nombre, lug.direccion].filter(Boolean).join(', '))}` : '');
+  // «Europa tiene nombre propio: VICTORIA» → lo de antes de los dos puntos va arriba en letra fina; lo de después, grande y en negrita
+  const titHis = (() => {
+    const t = String(his.titulo || 'Nuestra historia').trim(), i = t.indexOf(':');
+    return i > 0 && i < t.length - 1 ? { antes: t.slice(0, i).trim(), titulo: t.slice(i + 1).trim() } : { antes: '', titulo: t };
+  })();
   const historia = his.texto || his.foto ? `<section class="home-block${his.foto ? ' con-foto' : ''}" aria-labelledby="h-his">
       ${his.foto ? `<figure class="block-foto"><img src="${esc(his.foto)}" alt="" loading="lazy"></figure>` : ''}
-      <div class="block-txt"><h2 class="h2" id="h-his">${esc(his.titulo || 'Nuestra historia')}</h2>${his.texto ? `<p>${textoInicio(his.texto)}</p>` : ''}
+      <div class="block-txt"><h2 class="h2 tit-neon" id="h-his">${titHis.antes ? `<span class="tn-fino">${esc(titHis.antes)}</span> ` : ''}<span class="tn-fuerte">${esc(titHis.titulo)}</span></h2>${his.texto ? `<p>${textoInicio(his.texto)}</p>` : ''}
         ${medallero()}
         ${RUTAS.includes('historia') ? `<button class="link-mas" type="button" data-act="ir" data-ruta="historia"><span>Conocer nuestra historia</span>${ICON.arrow}</button>` : ''}</div></section>` : '';
   const bloques = [];
