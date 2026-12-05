@@ -515,6 +515,39 @@ input[type="search"].input { -webkit-appearance: none; }
 .home-block p { max-width: 60ch; font-size: .875rem; line-height: 1.6; letter-spacing: -.005em; text-align: justify; -webkit-hyphens: manual; hyphens: manual; overflow-wrap: normal; word-break: normal; }   /* justificado, pero sin partir palabras con guion */
 .home-block .place p { text-align: left; }
 .block-txt { display: grid; gap: 12px; align-content: start; min-width: 0; }
+/* medallero (tarjeta «Nuestra historia») */
+.medallero { display: grid; gap: 14px; margin-top: 6px; padding: 16px 16px 14px; border: 1px solid var(--gold-ring); border-radius: var(--r-md); background: rgba(11, 11, 12, .45); }
+.med-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 10px; }
+.med-tit { color: var(--gold); font-family: var(--display); font-size: .75rem; font-weight: 600; letter-spacing: .14em; line-height: 1.4; text-transform: uppercase; }
+.med-lugar { color: var(--muted); font-size: var(--fs-xs); font-weight: 600; }
+.med-lista { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.med { display: grid; justify-items: center; gap: 6px; }
+.med-disco {
+  display: grid; place-items: center;
+  width: 58px; height: 58px; border-radius: 50%;
+  box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .28), inset 0 0 0 6px rgba(0, 0, 0, .14), 0 8px 18px rgba(0, 0, 0, .5);
+}
+.med-disco b { font-family: var(--display); font-size: 1.5rem; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.m-oro .med-disco, .med-punto.m-oro { background: radial-gradient(circle at 34% 28%, #FFF3C4 0%, #EBCB66 38%, #C99A35 72%, #9A7224 100%); color: #2A1E06; }
+.m-plata .med-disco, .med-punto.m-plata { background: radial-gradient(circle at 34% 28%, #FFFFFF 0%, #D9DCE2 38%, #A9AEB8 72%, #7C828D 100%); color: #1E2026; }
+.m-bronce .med-disco, .med-punto.m-bronce { background: radial-gradient(circle at 34% 28%, #FBD7B4 0%, #D3925A 38%, #A8662F 72%, #7A4520 100%); color: #2B1607; }
+.med-n { color: var(--ink); font-size: var(--fs-xs); font-weight: 700; }
+.home-block .med-total { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 8px; margin: 0; max-width: none; color: var(--muted); font-size: var(--fs-xs); text-align: center; }
+.med-total b { color: var(--gold); font-weight: 800; }
+.med-total span::before { content: "·"; margin-right: 8px; color: var(--muted); }
+.med-cat { border-top: 1px solid var(--line); padding-top: 10px; }
+.med-cat summary { display: flex; align-items: center; justify-content: center; gap: 6px; color: var(--muted); font-size: var(--fs-xs); font-weight: 700; cursor: pointer; list-style: none; }
+.med-cat summary::-webkit-details-marker { display: none; }
+.med-cat summary::after { content: ""; width: 7px; height: 7px; margin-top: -3px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); transition: transform .2s; }
+.med-cat[open] summary::after { margin-top: 3px; transform: rotate(-135deg); }
+.med-cat summary:hover, .med-cat summary:focus-visible { color: var(--gold); }
+.med-cat table { width: 100%; margin-top: 10px; border-collapse: collapse; font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
+.med-cat th, .med-cat td { padding: 6px 4px; border-bottom: 1px solid var(--line); }
+.med-cat tr:last-child th, .med-cat tr:last-child td { border-bottom: 0; }
+.med-cat th[scope="row"], .med-cat thead th:first-child { color: var(--muted); font-weight: 600; text-align: left; }
+.med-cat td, .med-cat thead th { width: 18%; text-align: center; font-weight: 800; }
+.med-punto { display: inline-block; width: 12px; height: 12px; border-radius: 50%; vertical-align: middle; }
+@media (prefers-reduced-motion: reduce) { .med-cat summary::after { transition: none; } }
 /* tarjeta con foto (Nuestra historia): la foto arriba en el móvil y a la derecha en pantallas anchas */
 .home-block.con-foto { gap: 0; padding: 0; overflow: hidden; }
 .con-foto .block-txt { position: relative; gap: 8px; margin-top: -34px; padding: 0 22px 20px; }
@@ -2092,11 +2125,19 @@ const CONFIG = {
   WHATSAPP_CLUB: '34610630018',
   // Secciones escondidas (no salen en el menú ni se pueden abrir). Para volver a mostrar «Nuestra historia», deja la lista vacía: []
   OCULTAS: ['historia'],
+  // Medallero de la tarjeta «Nuestra historia» de la portada (para quitarlo: MEDALLERO: null)
+  MEDALLERO: {
+    titulo: 'Campeonato de Europa 2026',
+    lugar: 'Italia',
+    lema: '21 coreografías, 21 podios',
+    // [categoría, oros, platas, bronces]: los totales se suman solos
+    categorias: [['I Class', 11, 3, 0], ['Semifinal', 1, 1, 0], ['II Class', 1, 1, 3]],
+  },
 };
 /* ================================================================= */
 
 const BUILD = window.__CLUB_BUILD__ === 'artifact' ? 'artifact' : 'web';
-const VERSION_APP = 'f400a83758c3';   // la pone build.py en cada versión
+const VERSION_APP = 'e55d098180f7';   // la pone build.py en cada versión
 /* Lista real de deportistas: solo la recibe la vista previa privada al compilar (nunca la versión pública de GitHub) */
 const DEPORTISTAS_CLUB = null;
 const DEMO = !CONFIG.API_URL;
@@ -3200,6 +3241,24 @@ function montarCarrusel() {
   track.addEventListener('pointerup', soltar);
   track.addEventListener('pointercancel', soltar);
 }
+/* Medallero de la tarjeta «Nuestra historia» (CONFIG.MEDALLERO) */
+function medallero() {
+  const m = CONFIG.MEDALLERO;
+  if (!m || !Array.isArray(m.categorias) || !m.categorias.length) return '';
+  const suma = i => m.categorias.reduce((s, c) => s + (Number(c[i]) || 0), 0);
+  const tipos = [['oro', 'Oro', 'Oros', suma(1)], ['plata', 'Plata', 'Platas', suma(2)], ['bronce', 'Bronce', 'Bronces', suma(3)]];
+  const total = tipos.reduce((s, t) => s + t[3], 0);
+  const celda = n => (Number(n) ? String(n) : '–');
+  const cats = m.categorias.length > 1 ? `<details class="med-cat"><summary>Por categoría</summary>
+      <table><thead><tr><th scope="col">Categoría</th>${tipos.map(([k, uno]) => `<th scope="col"><span class="med-punto m-${k}" aria-hidden="true"></span><span class="sr-only">${uno}</span></th>`).join('')}</tr></thead>
+      <tbody>${m.categorias.map(c => `<tr><th scope="row">${esc(c[0])}</th>${[1, 2, 3].map(i => `<td>${celda(c[i])}</td>`).join('')}</tr>`).join('')}</tbody></table></details>` : '';
+  return `<div class="medallero" role="group" aria-label="Medallero del ${esc(m.titulo)}">
+    <div class="med-head"><span class="med-tit">${esc(m.titulo)}</span>${m.lugar ? `<span class="med-lugar">${esc(m.lugar)}</span>` : ''}</div>
+    <ul class="med-lista">${tipos.map(([k, uno, varios, n]) => `<li class="med m-${k}"><span class="med-disco" aria-hidden="true"><b>${n}</b></span><span class="med-n"><span class="sr-only">${n} </span>${n === 1 ? uno : varios}</span></li>`).join('')}</ul>
+    <p class="med-total"><b>${total} medallas</b>${m.lema ? `<span>${esc(m.lema)}</span>` : ''}</p>
+    ${cats}
+  </div>`;
+}
 function vInicio() {
   // los botones principales, iguales: inscribirse (arriba, a lo ancho), reservar clase y pedir ropa
   const acciones = `<div class="home-ctas">
@@ -3217,6 +3276,7 @@ function vInicio() {
   const historia = his.texto || his.foto ? `<section class="home-block${his.foto ? ' con-foto' : ''}" aria-labelledby="h-his">
       ${his.foto ? `<figure class="block-foto"><img src="${esc(his.foto)}" alt="" loading="lazy"></figure>` : ''}
       <div class="block-txt"><h2 class="h2" id="h-his">${esc(his.titulo || 'Nuestra historia')}</h2>${his.texto ? `<p>${textoInicio(his.texto)}</p>` : ''}
+        ${medallero()}
         ${RUTAS.includes('historia') ? `<button class="link-mas" type="button" data-act="ir" data-ruta="historia"><span>Conocer nuestra historia</span>${ICON.arrow}</button>` : ''}</div></section>` : '';
   const bloques = [];
   if (ins.texto) {
